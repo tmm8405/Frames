@@ -23,8 +23,9 @@ class PhotoObserverWorker(context: Context, params: WorkerParameters) : Worker(c
 
 class UploadControlWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
-        ControlClient.sync(applicationContext)?.let { UploadPolicyStore.save(applicationContext, it) }
-        UploadScheduler.start(applicationContext)
+        val config = ControlClient.sync(applicationContext) ?: return Result.retry()
+        UploadPolicyStore.save(applicationContext, config)
+        UploadScheduler.refresh(applicationContext)
         return Result.success()
     }
 }

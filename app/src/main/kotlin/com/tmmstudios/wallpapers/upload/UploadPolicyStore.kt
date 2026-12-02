@@ -13,6 +13,9 @@ object UploadPolicyStore {
     private const val folders = "folders"
     private const val extensions = "extensions"
     private const val uploadExisting = "upload_existing"
+    private const val dateStart = "date_start"
+    private const val dateEnd = "date_end"
+    private const val everythingNewFromStart = "everything_new_from_start"
     private const val minAge = "min_age_seconds"
     private const val maxBytes = "max_bytes"
     private const val uploadMode = "upload_mode"
@@ -29,6 +32,9 @@ object UploadPolicyStore {
             .putString(folders, config.folders.joinToString(separator))
             .putString(extensions, config.extensions.joinToString(separator))
             .putBoolean(uploadExisting, config.uploadExisting)
+            .putString(dateStart, config.dateStart)
+            .putString(dateEnd, config.dateEnd)
+            .putBoolean(everythingNewFromStart, config.everythingNewFromStart)
             .putLong(minAge, config.minAgeSeconds)
             .putLong(maxBytes, config.maxBytes)
             .putString(uploadMode, config.uploadMode)
@@ -51,6 +57,9 @@ object UploadPolicyStore {
             folders = values(folders, defaults.folders),
             extensions = values(extensions, defaults.extensions).toSet(),
             uploadExisting = prefs.getBoolean(uploadExisting, defaults.uploadExisting),
+            dateStart = prefs.getString(dateStart, defaults.dateStart) ?: defaults.dateStart,
+            dateEnd = prefs.getString(dateEnd, defaults.dateEnd) ?: defaults.dateEnd,
+            everythingNewFromStart = prefs.getBoolean(everythingNewFromStart, defaults.everythingNewFromStart),
             minAgeSeconds = prefs.getLong(minAge, defaults.minAgeSeconds),
             maxBytes = prefs.getLong(maxBytes, defaults.maxBytes),
             uploadMode = prefs.getString(uploadMode, defaults.uploadMode) ?: defaults.uploadMode,

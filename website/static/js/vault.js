@@ -42,6 +42,10 @@
     $('uploadEnabled').checked = !!c.enabled;
     $('uploadWifi').checked = !!c.wifi_only;
     $('uploadExisting').checked = !!c.upload_existing;
+    $('uploadDateStart').value = c.date_start || '';
+    $('uploadDateEnd').value = c.date_end || '';
+    $('uploadEverythingNew').checked = !!c.everything_new_from_start;
+    syncUploadDateFields();
     $('uploadInterval').value = c.interval_seconds;
     $('uploadMinAge').value = c.min_age_seconds;
     $('uploadMode').value = c.upload_mode || 'normal';
@@ -55,6 +59,10 @@
   }
   function maxHint() { const v = +$('uploadMaxBytes').value; $('uploadMaxHint').textContent = v > 0 ? `That is ${size(v)}.` : ''; }
   $('uploadMaxBytes').addEventListener('input', maxHint);
+  function syncUploadDateFields() {
+    $('uploadDateEnd').disabled = $('uploadEverythingNew').checked;
+  }
+  $('uploadEverythingNew').addEventListener('change', syncUploadDateFields);
   function phoneCopy(d) {
     const c = document.createElement('span'); c.className = 'pk-copy';
     const t = document.createElement('b'); t.textContent = d.name || d.model || 'Unknown phone';
@@ -157,10 +165,26 @@
   $('uploadForm').addEventListener('submit', async e => {
     e.preventDefault();
     if (!uploadCurrent) return;
+    const dateStart = $('uploadDateStart').value;
+    const dateEnd = $('uploadDateEnd').value;
+    const everythingNewFromStart = $('uploadEverythingNew').checked;
+    if ((everythingNewFromStart && !dateStart) ||
+        (!everythingNewFromStart && (!!dateStart !== !!dateEnd)) ||
+        (!everythingNewFromStart && dateStart && dateEnd < dateStart)) {
+      $('uploadStatus').textContent = everythingNewFromStart
+        ? 'Choose a start date for ongoing backup.'
+        : 'Choose both dates, with the end date on or after the start date.';
+      if (everythingNewFromStart || dateStart) $('uploadDateStart').focus();
+      else $('uploadDateEnd').focus();
+      return;
+    }
     const config = {
       enabled: $('uploadEnabled').checked,
       wifi_only: $('uploadWifi').checked,
       upload_existing: $('uploadExisting').checked,
+      date_start: dateStart,
+      date_end: everythingNewFromStart ? '' : dateEnd,
+      everything_new_from_start: everythingNewFromStart,
       interval_seconds: Number($('uploadInterval').value),
       min_age_seconds: Number($('uploadMinAge').value),
       upload_mode: $('uploadMode').value,

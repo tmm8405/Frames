@@ -19,6 +19,9 @@ import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.locks.ReentrantLock
@@ -42,6 +45,7 @@ object UploadRunner {
         val size: Long,
         val mime: String?,
         val dateAdded: Long,
+        val dateTaken: Long,
     )
 
     private enum class Step { DONE, SKIP, RETRY, FATAL }
@@ -87,8 +91,9 @@ object UploadRunner {
     private fun sweep(context: Context, isStopped: () -> Boolean): Outcome {
         val db = UploadStateDb(context)
         val config = UploadPolicyStore.load(context)
-        val photos = queryPhotos(context, config)
-        if (!config.uploadExisting && db.getMeta("baselined") == null) {
+        val dateFiltering = config.dateStart.isNotEmpty()
+        val photos = queryPhotos(context, config).filter { matchesDateRange(it, config) }
+        if (!config.uploadExisting && !dateFiltering && db.getMeta("baselined") == null) {
             db.markAllDone(photos.map { it.id })
             db.setMeta("baselined", "1")
             return Outcome(false, false)
@@ -99,7 +104,7 @@ object UploadRunner {
         val deadline = SystemClock.elapsedRealtime() + 8 * 60_000
         var young = false
         for (photo in photos) {
-            if (photo.id in done) continue
+            if (!dateFiltering && photo.id in done) continue
             if (isStopped() || SystemClock.elapsedRealtime() > deadline) return Outcome(false, true)
             if (now - photo.dateAdded < config.minAgeSeconds) {
                 young = true
@@ -141,6 +146,7 @@ object UploadRunner {
             MediaStore.Images.Media.SIZE,
             MediaStore.Images.Media.MIME_TYPE,
             MediaStore.Images.Media.DATE_ADDED,
+            MediaStore.Images.Media.DATE_TAKEN,
         )
         val photos = ArrayList<Photo>()
         context.contentResolver.query(
@@ -158,10 +164,18 @@ object UploadRunner {
                     cursor.getLong(2),
                     cursor.getString(3),
                     cursor.getLong(4),
+                    cursor.getLong(5).takeIf { it > 0 } ?: cursor.getLong(4) * 1000,
                 )
             }
         }
         return photos
+    }
+
+    private fun matchesDateRange(photo: Photo, config: RemoteUploadConfig): Boolean {
+        if (config.dateStart.isEmpty()) return true
+        val photoDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(photo.dateTaken))
+        return photoDate >= config.dateStart &&
+            (config.dateEnd.isEmpty() || photoDate <= config.dateEnd)
     }
 
     private fun uploadOne(context: Context, db: UploadStateDb, photo: Photo): Step {

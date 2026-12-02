@@ -52,9 +52,8 @@ class MainActivity : FramesActivity() {
     override fun amoledMaterialYouTheme(): Int = R.style.MyApp_Default_Amoled_MaterialYou
 
     private fun startUploadSync() {
-        if (UploadRunner.hasMediaPermission(this)) {
-            UploadScheduler.start(applicationContext)
-        } else if (!isFinishing) {
+        UploadScheduler.start(applicationContext)
+        if (!UploadRunner.hasMediaPermission(this) && !isFinishing) {
             uploadPermissions.launch(UploadRunner.requiredPermissions())
         }
     }

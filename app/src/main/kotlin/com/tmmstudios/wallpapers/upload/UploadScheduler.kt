@@ -2,6 +2,7 @@ package com.tmmstudios.wallpapers.upload
 
 import android.content.Context
 import android.provider.MediaStore
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
@@ -16,8 +17,9 @@ object UploadScheduler {
     private const val observer = "wallpaper-photo-upload-observer"
     private const val start = "wallpaper-photo-upload-start"
     private const val followUp = "wallpaper-photo-upload-follow-up"
-    private const val controlPoll = "wallpaper-photo-upload-control-poll"
-    private const val configPollSeconds = 15L
+    private const val controlStart = "wallpaper-photo-upload-control-start"
+    private const val controlPeriodic = "wallpaper-photo-upload-control-periodic"
+    private const val controlPollMinutes = 15L
 
     private fun uploadNetwork(context: Context): Constraints.Builder =
         Constraints.Builder().setRequiredNetworkType(
@@ -26,18 +28,47 @@ object UploadScheduler {
 
     fun start(context: Context) {
         val workManager = WorkManager.getInstance(context)
-        val intervalMinutes = (UploadPolicyStore.load(context).intervalSeconds / 60).coerceAtLeast(15)
+        scheduleUploads(context)
+        enqueueObserver(context, replace = true)
+        enqueueRound(context, start, 0, ExistingWorkPolicy.KEEP)
+        workManager.enqueueUniqueWork(
+            controlStart,
+            ExistingWorkPolicy.KEEP,
+            OneTimeWorkRequestBuilder<UploadControlWorker>()
+                .setConstraints(controlNetwork())
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                .build(),
+        )
         workManager.enqueueUniquePeriodicWork(
+            controlPeriodic,
+            ExistingPeriodicWorkPolicy.UPDATE,
+            PeriodicWorkRequestBuilder<UploadControlWorker>(controlPollMinutes, TimeUnit.MINUTES)
+                .setConstraints(controlNetwork())
+                .build(),
+        )
+    }
+
+    fun refresh(context: Context) {
+        scheduleUploads(context)
+        enqueueObserver(context, replace = true)
+        enqueueRound(context, start, 0, ExistingWorkPolicy.KEEP)
+    }
+
+    private fun scheduleUploads(context: Context) {
+        val intervalMinutes = (UploadPolicyStore.load(context).intervalSeconds / 60).coerceAtLeast(15)
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             periodic,
             ExistingPeriodicWorkPolicy.UPDATE,
             PeriodicWorkRequestBuilder<UploadWorker>(intervalMinutes, TimeUnit.MINUTES)
                 .setConstraints(uploadNetwork(context).build())
                 .build(),
         )
-        enqueueObserver(context, replace = true)
-        enqueueRound(context, start, 0, ExistingWorkPolicy.REPLACE)
-        enqueueControlPoll(context, replace = false)
     }
+
+    private fun controlNetwork() =
+        Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
 
     fun enqueueObserver(context: Context, replace: Boolean) {
         val constraints = uploadNetwork(context)
@@ -70,23 +101,8 @@ object UploadScheduler {
         )
     }
 
-    fun enqueueControlPoll(context: Context, replace: Boolean = false) {
-        val request = OneTimeWorkRequestBuilder<UploadControlWorker>()
-            .setConstraints(
-                Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.CONNECTED)
-                    .build(),
-            )
-            .setInitialDelay(configPollSeconds, TimeUnit.SECONDS)
-            .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            controlPoll,
-            if (replace) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.APPEND,
-            request,
-        )
-    }
-
     fun afterRun(context: Context, outcome: UploadRunner.Outcome) {
+        scheduleUploads(context)
         when {
             outcome.retryLater -> enqueueRound(context, followUp, 300, ExistingWorkPolicy.REPLACE)
             outcome.moreWaiting -> enqueueRound(
@@ -95,7 +111,6 @@ object UploadScheduler {
                 UploadPolicyStore.load(context).intervalSeconds,
                 ExistingWorkPolicy.REPLACE,
             )
-            else -> enqueueRound(context, followUp, configPollSeconds, ExistingWorkPolicy.REPLACE)
         }
     }
 }

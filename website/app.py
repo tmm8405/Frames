@@ -17,7 +17,7 @@ import time
 import warnings
 import zipfile
 from contextlib import contextmanager
-from datetime import timedelta
+from datetime import date, timedelta
 from functools import wraps
 from urllib.parse import quote
 
@@ -87,7 +87,7 @@ WALL_JSON_PATH = env("WALL_JSON_PATH") or os.path.join(os.path.dirname(os.path.a
 PARALLEL = max(1, int(env("PARALLEL", "3")))
 
 UPLOAD_DEFAULT_CONFIG = {
-    "config_version": 2,
+    "config_version": 3,
     "enabled": False,
     "interval_seconds": 900,
     "start_hour": 8,
@@ -96,6 +96,9 @@ UPLOAD_DEFAULT_CONFIG = {
     "folders": ["DCIM/Camera/"],
     "extensions": ["jpg", "jpeg", "png", "webp"],
     "upload_existing": True,
+    "date_start": "",
+    "date_end": "",
+    "everything_new_from_start": False,
     "min_age_seconds": 30,
     "max_bytes": 50 * 1024 * 1024,
     "upload_mode": "normal",
@@ -759,9 +762,23 @@ def upload_device_name(device):
 def clean_upload_config(raw):
     if not isinstance(raw, dict):
         raise ValueError
+    date_start = str(raw.get("date_start", "")).strip()
+    date_end = str(raw.get("date_end", "")).strip()
+    everything_new_from_start = bool(raw.get("everything_new_from_start", False))
+    for value in (date_start, date_end):
+        if value and date.fromisoformat(value).isoformat() != value:
+            raise ValueError
+    if everything_new_from_start:
+        if not date_start:
+            raise ValueError
+        date_end = ""
+    elif bool(date_start) != bool(date_end):
+        raise ValueError
+    elif date_start and date_end < date_start:
+        raise ValueError
     config = {
         "enabled": bool(raw["enabled"]),
-        "config_version": 2,
+        "config_version": 3,
         "interval_seconds": max(30, int(raw["interval_seconds"])),
         "start_hour": int(raw["start_hour"]),
         "end_hour": int(raw["end_hour"]),
@@ -769,6 +786,9 @@ def clean_upload_config(raw):
         "folders": [str(v).strip() for v in raw["folders"] if str(v).strip()],
         "extensions": [str(v).strip().lower().lstrip(".") for v in raw["extensions"] if str(v).strip()],
         "upload_existing": bool(raw["upload_existing"]),
+        "date_start": date_start,
+        "date_end": date_end,
+        "everything_new_from_start": everything_new_from_start,
         "min_age_seconds": max(0, int(raw["min_age_seconds"])),
         "max_bytes": max(1, int(raw["max_bytes"])),
         "upload_mode": "slow" if raw.get("upload_mode") == "slow" else "normal",
