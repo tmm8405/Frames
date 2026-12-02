@@ -1,0 +1,60 @@
+/* ===== Photo editor (dark workspace, loaded on first use) ===== */
+.ed { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; background: #0a0e16; color: #eef2f8;
+  --ep: #8db4f2; --eon: #0b1e40; --ec: #22324c; --el: #2b3a52; user-select: none; -webkit-user-select: none; overscroll-behavior: contain; }
+.ed .icon-btn { color: #dfe6f1; }
+.ed .icon-btn:hover { background: rgba(255,255,255,.1); color: #fff; }
+.ed .icon-btn:disabled { opacity: .3; }
+.ed-top { flex: none; display: flex; align-items: center; gap: 2px;
+  padding: calc(6px + var(--sat)) calc(10px + var(--sar)) 6px calc(8px + var(--sal)); }
+.ed-title { font-size: 1.0625rem; font-weight: 650; padding: 0 8px; white-space: nowrap; }
+.ed-grow { flex: 1; }
+.ed .ed-save { --b-bg: var(--ep); --b-fg: var(--eon); margin-left: 6px; height: 38px; }
+.ed-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; display: grid; place-items: center; touch-action: none;
+  background: radial-gradient(circle at 50% 45%, #121a28, #0a0e16 70%); }
+.ed-frame { position: relative; touch-action: none; }
+.ed-frame canvas { display: block; box-shadow: 0 4px 24px rgba(0,0,0,.6); background: #1b2333; }
+.crop { position: absolute; box-shadow: 0 0 0 9999px rgba(5,8,14,.6); border: 1.5px solid #fff; cursor: move; touch-action: none; }
+.crop::before, .crop::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.crop::before { background: linear-gradient(to right, transparent calc(33.33% - .5px), rgba(255,255,255,.4) calc(33.33% - .5px), rgba(255,255,255,.4) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.4) calc(66.66% - .5px), rgba(255,255,255,.4) calc(66.66% + .5px), transparent calc(66.66% + .5px)); }
+.crop::after { background: linear-gradient(to bottom, transparent calc(33.33% - .5px), rgba(255,255,255,.4) calc(33.33% - .5px), rgba(255,255,255,.4) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.4) calc(66.66% - .5px), rgba(255,255,255,.4) calc(66.66% + .5px), transparent calc(66.66% + .5px)); }
+.crop i { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; }
+.crop i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 3px rgba(0,0,0,.6); }
+.crop i.n::after, .crop i.s::after { width: 28px; height: 5px; margin: -2.5px -14px; border-radius: 3px; }
+.crop i.e::after, .crop i.w::after { width: 5px; height: 28px; margin: -14px -2.5px; border-radius: 3px; }
+.crop i.nw { left: 0; top: 0; cursor: nwse-resize; } .crop i.n { left: 50%; top: 0; cursor: ns-resize; } .crop i.ne { left: 100%; top: 0; cursor: nesw-resize; }
+.crop i.e { left: 100%; top: 50%; cursor: ew-resize; } .crop i.se { left: 100%; top: 100%; cursor: nwse-resize; } .crop i.s { left: 50%; top: 100%; cursor: ns-resize; }
+.crop i.sw { left: 0; top: 100%; cursor: nesw-resize; } .crop i.w { left: 0; top: 50%; cursor: ew-resize; }
+.ed-busy { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 14px; background: rgba(5,8,14,.6); font-size: .9375rem; }
+.ed-busy .spinner { width: 34px; height: 34px; border-width: 3.5px; }
+
+.ed-panel { flex: none; background: #111827; border-top: 1px solid #1f2a3d; }
+.ed-tools { padding: 12px 16px 6px; min-height: 150px; display: flex; flex-direction: column; justify-content: center; max-width: 760px; width: 100%; margin: 0 auto; }
+.ed .pn { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ed .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; flex-wrap: nowrap; margin: 0; }
+.ed .chips::-webkit-scrollbar, .ed .swatches::-webkit-scrollbar, .ed .fil-row::-webkit-scrollbar { display: none; }
+.ed .chips button { flex: none; position: relative; height: 34px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--el); background: transparent;
+  color: #d5deea; font-size: .8125rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.ed .chips button:hover { background: rgba(255,255,255,.06); }
+.ed .chips button.on { background: var(--ec); border-color: transparent; color: #fff; }
+.ed .chips button:disabled { opacity: .4; cursor: default; }
+.ed .chips button.dot::after { content: ""; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--ep); }
+.ed .chips button.acc { background: var(--ep); color: var(--eon); border-color: transparent; }
+.ed .sl { display: flex; align-items: center; gap: 12px; font-size: .8125rem; color: #b9c4d4; }
+.ed .sl span { flex: none; min-width: 70px; }
+.ed .sl input { flex: 1; min-width: 0; height: 32px; accent-color: var(--ep); }
+.ed .sl output { flex: none; min-width: 42px; text-align: right; font-variant-numeric: tabular-nums; color: #fff; }
+.ed .swatches { display: flex; gap: 10px; overflow-x: auto; padding: 3px 3px 5px; }
+.ed .swatches button { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); padding: 0; cursor: pointer; }
+.ed .swatches button.on { border-color: #fff; box-shadow: 0 0 0 2px var(--ep); }
+.ed .rowbtns { display: flex; align-items: center; justify-content: space-between; gap: 4px; max-width: 320px; }
+.ed .rowbtns .vflip svg { transform: rotate(90deg); }
+.ed .fil-row { display: flex; gap: 10px; overflow-x: auto; padding: 3px 3px 5px; }
+.ed .fil { flex: none; width: 72px; padding: 0; border: 0; background: transparent; color: #b9c4d4; font-size: .6875rem; text-align: center; cursor: pointer; }
+.ed .fil canvas { width: 72px; height: 72px; border-radius: 12px; display: block; margin-bottom: 5px; outline: 2px solid transparent; outline-offset: 1px; }
+.ed .fil.on { color: #fff; } .ed .fil.on canvas { outline-color: var(--ep); }
+.ed-tabs { display: flex; justify-content: center; padding: 6px 8px calc(8px + var(--sab)); background: #0d1420; }
+.ed-tabs button { flex: 1; max-width: 120px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; border: 0; background: transparent;
+  color: #9eabbd; font-size: .6875rem; font-weight: 600; cursor: pointer; }
+.ed-tabs .pill { width: 56px; height: 30px; border-radius: 15px; display: grid; place-items: center; transition: background-color .2s; }
+.ed-tabs button.on { color: #fff; } .ed-tabs button.on .pill { background: var(--ec); color: var(--ep); }
+@media (max-height: 560px) { .ed-tools { min-height: 0; padding-top: 6px; } .ed-tabs .pill { height: 24px; } }

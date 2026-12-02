@@ -1,0 +1,72 @@
+/* ===== Wallpapers panel ===== */
+.w-page { max-width: 1320px; margin: 0 auto; padding: calc(12px + var(--sat)) calc(20px + var(--sar)) calc(48px + var(--sab)) calc(20px + var(--sal)); }
+.w-head { display: flex; align-items: center; gap: 10px; margin: 0 -8px 18px; }
+.w-head-text { flex: 1; min-width: 0; }
+.w-head h1 { margin: 0; font-size: 1.75rem; font-weight: 750; letter-spacing: -.025em; line-height: 1.2; }
+.w-head p { margin: 0; color: var(--ink-2); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+
+.w-layout { display: grid; gap: 20px; align-items: start; }
+@media (min-width: 900px) {
+  .w-layout { grid-template-columns: minmax(340px, 400px) 1fr; }
+  .w-form { position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow: auto; }
+}
+.panel { padding: 20px; }
+.panel h2 { margin: 0 0 4px; font-size: 1.125rem; font-weight: 700; letter-spacing: -.01em; }
+.hint { margin: 0 0 16px; color: var(--ink-2); font-size: .875rem; }
+.w-form.editing { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+.pick { position: relative; display: grid; place-items: center; min-height: 168px; margin: 0 0 12px; overflow: hidden; cursor: pointer;
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: var(--r); background: var(--surface-2);
+  text-align: center; color: var(--ink-2); transition: background-color .2s, border-color .2s; }
+.pick:hover, .pick.over { background: var(--accent-soft); border-color: var(--accent); }
+.pick:focus-within { border-color: var(--accent); border-style: solid; box-shadow: 0 0 0 1px var(--accent); }
+.pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.pick-empty { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 20px; }
+.pick-icon { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; margin-bottom: 6px; background: var(--accent); color: var(--accent-ink); }
+.pick strong { color: var(--ink); font-weight: 650; }
+.pick small { font-size: .8125rem; }
+.pick.has .pick-empty { display: none; }
+.pick-previews { display: none; }
+.pick.has .pick-previews { display: flex; gap: 6px; padding: 10px; width: 100%; height: 168px; }
+.pick-previews img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; border-radius: 10px; }
+.pick-previews .more { flex: none; width: 56px; display: grid; place-items: center; border-radius: 10px; background: var(--surface-3); color: var(--ink); font-weight: 700; }
+.picked { margin: -4px 0 14px; color: var(--ink-2); font-size: .875rem; overflow-wrap: anywhere; }
+.bulk-note { margin: -6px 0 14px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-soft-ink); font-size: .875rem; }
+.tagchips { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 14px; }
+.tagchips:empty { display: none; }
+.tagchip { height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: .8125rem; font-weight: 600; cursor: pointer; }
+.tagchip:hover { border-color: var(--accent); color: var(--ink); }
+.tagchip.on { background: var(--accent-soft); color: var(--accent-soft-ink); border-color: transparent; }
+.toggles { border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; margin-bottom: 16px; }
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; cursor: pointer; }
+.toggle + .toggle { border-top: 1px solid var(--line); }
+.toggle small { display: block; color: var(--ink-2); font-size: .8125rem; }
+.up-bar { margin-bottom: 10px; }
+.bulk-progress { margin: 0 0 10px; color: var(--ink-2); font-size: .875rem; overflow-wrap: anywhere; }
+.form-acts { display: flex; gap: 8px; }
+.form-acts #save { flex: 1; }
+
+.w-json { margin-bottom: 18px; padding: 16px 18px; }
+.w-json-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 10px; }
+.w-json-head h2 { margin: 0; }
+.w-json-acts { display: flex; flex-wrap: wrap; margin-right: -10px; }
+.url { display: block; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line);
+  font: .8125rem/1.45 var(--mono); word-break: break-all; user-select: all; }
+
+.w-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px; }
+@media (max-width: 420px) { .w-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+.wcard { display: flex; flex-direction: column; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.wcard.editing { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.wthumb { position: relative; aspect-ratio: 3 / 4; background: var(--surface-3); }
+.wthumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .25s; }
+.wthumb img.ok { opacity: 1; }
+.wdim { position: absolute; left: 8px; bottom: 8px; padding: 1px 7px; border-radius: 8px; background: rgba(0,0,0,.55); color: #fff; font-size: .6875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.winfo { flex: 1; padding: 10px 12px 2px; min-width: 0; }
+.winfo b { display: block; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.winfo small { display: block; color: var(--ink-2); font-size: .8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 4px; }
+.wtag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); font-size: .6875rem; font-weight: 600; color: var(--ink-2); }
+.wtag.feat { background: var(--accent-soft); color: var(--accent-soft-ink); border-color: transparent; }
+.wtag.muted { opacity: .8; font-style: italic; }
+.wacts { display: flex; justify-content: space-between; padding: 2px 4px 6px; }
+.walls .state { padding: 8vh 24px; }
