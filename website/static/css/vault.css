@@ -162,6 +162,7 @@ dialog.dlg.up[open] { display: flex; flex-direction: column; }
 .up-card { border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--surface); }
 .up-card.off, #uploadSettings.off { opacity: .5; pointer-events: none; }
 .up-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 14px; cursor: pointer; }
+.up-row input[type="radio"] { flex: none; width: 20px; height: 20px; accent-color: var(--accent); }
 .up-row + .up-row { border-top: 1px solid var(--line); }
 .up-row small { display: block; color: var(--ink-2); font-size: .8125rem; }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }

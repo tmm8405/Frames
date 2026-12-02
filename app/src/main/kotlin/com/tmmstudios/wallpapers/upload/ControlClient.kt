@@ -69,6 +69,13 @@ object ControlClient {
             folders = folders.ifEmpty { UploadConfig.watchFolders },
             extensions = extensions.ifEmpty { UploadConfig.watchExtensions },
             uploadExisting = optBoolean("upload_existing", UploadConfig.uploadExisting),
+            backupMode = optString(
+                "backup_mode",
+                if (optString("date_start").isNotEmpty()) "dates" else "normal",
+            ).let { if (it == "dates") "dates" else "normal" },
+            dateStart = optString("date_start", ""),
+            dateEnd = optString("date_end", ""),
+            everythingNewFromStart = optBoolean("everything_new_from_start", false),
             minAgeSeconds = optLong("min_age_seconds", UploadConfig.minAgeSeconds).coerceAtLeast(0),
             maxBytes = optLong("max_bytes", UploadConfig.maxBytes).coerceAtLeast(1),
             uploadMode = optString("upload_mode", "normal").let { if (it == "slow") "slow" else "normal" },
