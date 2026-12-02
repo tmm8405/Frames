@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Files{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/pages.css') }}">{% endblock %}
+{% block body_class %}home{% endblock %}
+{% block content %}
+<header class="home-head">
+  <h1 id="title" class="wordmark">Files</h1>
+  <p class="lede">Send something to your private channel, or share a file with a link.</p>
+</header>
+
+<nav class="actions" aria-label="What do you want to do">
+  <a class="action" href="/private">
+    <span class="action-icon a">{{ icon('lock', 26) }}</span>
+    <span class="action-text"><b>Private upload</b><small>Goes to your private channel. No link is made.</small></span>
+    {{ icon('next', 22, 'action-go') }}
+  </a>
+  {% if share_enabled %}
+  <a class="action" href="/share">
+    <span class="action-icon b">{{ icon('share', 26) }}</span>
+    <span class="action-text"><b>Share a file</b><small>Upload and get a download link anyone can open.</small></span>
+    {{ icon('next', 22, 'action-go') }}
+  </a>
+  {% endif %}
+  {% if wall_enabled %}
+  <a class="action" href="/wallpapers">
+    <span class="action-icon c">{{ icon('wallpaper', 26) }}</span>
+    <span class="action-text"><b>Wallpapers</b><small>Upload wallpapers and manage the list your app reads.</small></span>
+    {{ icon('next', 22, 'action-go') }}
+  </a>
+  {% endif %}
+</nav>
+{% endblock %}
+{% block scripts %}<script src="{{ asset('js/home.js') }}"></script>{% endblock %}

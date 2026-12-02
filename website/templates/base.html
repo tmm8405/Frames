@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ theme() }}" data-palette="{{ palette() }}"{% if pure_black() %} data-black="1"{% endif %}{% if accent_style() %} style="{{ accent_style() }}"{% endif %}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{% set tc = theme_colors() %}{% if theme() == 'auto' %}<meta name="theme-color" content="{{ tc[0] }}" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="{{ tc[1] }}" media="(prefers-color-scheme: dark)">{% else %}<meta name="theme-color" content="{{ tc[1] if theme() == 'dark' else tc[0] }}">{% endif %}
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<title>{% block title %}Files{% endblock %}</title>
+<link rel="icon" href="{{ asset('icon.svg') }}" type="image/svg+xml">
+<link rel="stylesheet" href="{{ asset('css/app.css') }}">
+{% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% block body %}<main class="page">{% block content %}{% endblock %}</main>{% endblock %}
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="application/json" id="icons">{{ icons_json() }}</script>
+<script src="{{ asset('js/ui.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

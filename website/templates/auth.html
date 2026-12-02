@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{# Shared sign-in / authenticator setup page. vault_login.html and wall_login.html fill in the blocks below. #}
+{% if false %}{% block glyph %}lock{% endblock %}{% block base %}/vault{% endblock %}{% endif %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/pages.css') }}">{% endblock %}
+{% block body_class %}center auth{% endblock %}
+{% block content %}
+<a class="icon-btn auth-back" href="/" aria-label="Back to home">{{ icon('back') }}</a>
+<div class="sheet-card">
+  <span class="sheet-glyph">{{ icon(self.glyph() | trim, 34) }}</span>
+
+  {% if state == 'disabled' %}
+    <h1 class="sheet-title">{% block off_title %}{% endblock %}</h1>
+    <p class="sheet-sub">Add <b>{% block key_name %}{% endblock %}</b> to your <b>.env</b> file and restart the server to set it up.</p>
+
+  {% elif state == 'setup_key' %}
+    <h1 class="sheet-title">{% block setup_title %}{% endblock %}</h1>
+    <p class="sheet-sub">Enter the setup key from your <b>.env</b> file to link an authenticator app.</p>
+    <form class="auth-form" id="form" autocomplete="off">
+      <label class="field">
+        <input id="key" type="password" autocomplete="off" placeholder=" " autofocus spellcheck="false">
+        <span>Setup key</span>
+      </label>
+      <p class="auth-err" id="err" role="alert"></p>
+      <button class="btn lg block" id="go" type="submit">Continue</button>
+    </form>
+
+  {% elif state == 'setup_qr' %}
+    <h1 class="sheet-title">Link your authenticator</h1>
+    <p class="sheet-sub">Use Google Authenticator or any app that shows 6-digit codes.</p>
+    <ol class="steps">
+      <li>
+        <b>Add the account</b>
+        {% if qr %}<div class="qr">{{ qr | safe }}</div>{% endif %}
+        <span class="step-note">{% if qr %}Scan the code, or type this key:{% else %}Type this key into the app:{% endif %}</span>
+        <code class="secret" id="secret">{{ secret }}</code>
+        <span class="step-btns">
+          <button class="btn tonal sm" type="button" id="copySecret">{{ icon('copy', 16) }}Copy key</button>
+          <a class="btn ghost sm" href="{{ uri }}">{{ icon('open', 16) }}Open in app</a>
+        </span>
+      </li>
+      <li>
+        <b>Enter the code it shows</b>
+        <form class="auth-form" id="form" autocomplete="off">
+          <input id="code" class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" aria-label="6-digit code" placeholder="••••••">
+          <p class="auth-err" id="err" role="alert"></p>
+          <button class="btn lg block" id="go" type="submit">Finish setup</button>
+        </form>
+      </li>
+    </ol>
+
+  {% else %}
+    <h1 class="sheet-title">{% block login_title %}{% endblock %}</h1>
+    <p class="sheet-sub">Enter the 6-digit code from your authenticator app.</p>
+    <form class="auth-form" id="form" autocomplete="off">
+      <input id="code" class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" aria-label="6-digit code" placeholder="••••••" autofocus>
+      <p class="auth-err" id="err" role="alert"></p>
+      <button class="btn lg block" id="go" type="submit">Sign in</button>
+    </form>
+  {% endif %}
+</div>
+<script type="application/json" id="page-config">{{ {"state": state, "base": self.base() | trim} | tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ asset('js/auth.js') }}"></script>{% endblock %}

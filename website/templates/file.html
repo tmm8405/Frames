@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{% if row %}{{ row.name }}{% else %}Unavailable{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/pages.css') }}">{% endblock %}
+{% block body_class %}center{% endblock %}
+{% block content %}
+<div class="sheet-card{% if preview %} has-preview{% endif %}">
+  {% if row %}
+  {% if preview %}
+  <a class="share-preview" href="/f/{{ row.token }}/view" target="_blank" rel="noopener"><img src="/f/{{ row.token }}/view" alt="{{ row.name }}"></a>
+  {% else %}
+  <span class="sheet-glyph">{{ icon('file', 34) }}</span>
+  {% endif %}
+  <h1 class="sheet-title">{{ row.name }}</h1>
+  <p class="sheet-sub">{{ row.size | size }}{% if row.expires %} · link expires in {{ row.expires | until }}{% endif %}</p>
+  <a class="btn lg block" href="/f/{{ row.token }}/download" download>{{ icon('download') }}Download</a>
+  {% else %}
+  <span class="sheet-glyph err">{{ icon('error', 34) }}</span>
+  <h1 class="sheet-title">Unavailable</h1>
+  <p class="sheet-sub">{{ error }}</p>
+  {% endif %}
+</div>
+{% endblock %}

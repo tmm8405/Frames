@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/pages.css') }}">{% endblock %}
+{% block content %}
+<div class="topbar">
+  <a class="icon-btn" href="/" aria-label="Back">{{ icon('back') }}</a>
+</div>
+<h1 class="page-title">{{ title }}</h1>
+<p class="lede">{{ subtitle }} Up to {{ max_mb }} MB each.</p>
+
+<div class="drop" id="drop" tabindex="0" role="button" aria-describedby="dropHint">
+  <span class="drop-icon">{{ icon('upload', 34) }}</span>
+  <strong>Drop files here or choose them</strong>
+  <span id="dropHint">Any file type. You can also paste from the clipboard.</span>
+  <input type="file" id="picker" multiple hidden>
+</div>
+
+{% if needs_code %}
+<label class="field code-field">
+  <input id="code" type="password" autocomplete="off" placeholder=" " spellcheck="false">
+  <span>Access code</span>
+</label>
+{% endif %}
+
+<section class="queue" id="queueWrap" hidden aria-live="polite">
+  <div class="queue-head">
+    <div class="queue-sum" id="summary"></div>
+    <div class="queue-acts">
+      <button class="btn ghost sm" id="retryAll" hidden>{{ icon('refresh', 18) }}Retry failed</button>
+      <button class="btn ghost sm" id="copyAll" hidden>{{ icon('copy', 18) }}Copy all links</button>
+      <button class="btn ghost sm" id="clear" hidden>Clear finished</button>
+    </div>
+  </div>
+  <div class="progress total" id="totalBar"><i></i></div>
+  <ul class="queue-list" id="list"></ul>
+</section>
+
+<script type="application/json" id="page-config">{{ {"max": max_mb, "parallel": parallel, "endpoint": endpoint, "needsCode": needs_code, "mode": mode} | tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ asset('js/upload.js') }}"></script>{% endblock %}

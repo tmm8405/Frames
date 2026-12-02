@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Wallpapers{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/wallpapers.css') }}">{% endblock %}
+{% block body_class %}walls{% endblock %}
+{% block body %}
+<main class="w-page">
+  <header class="w-head">
+    <a class="icon-btn" href="/" aria-label="Back to home">{{ icon('back') }}</a>
+    <div class="w-head-text">
+      <h1>Wallpapers</h1>
+      <p id="count">Loading…</p>
+    </div>
+    <button class="btn ghost" id="logout">{{ icon('logout', 18) }}Sign out</button>
+  </header>
+
+  <div class="w-layout">
+    <section class="panel w-form" id="formPanel" aria-labelledby="formTitle">
+      <h2 id="formTitle">Add wallpapers</h2>
+      <p class="hint" id="formHint">Choose one image or several. Several at once share the same author and collections.</p>
+
+      <label class="pick" id="pick">
+        <input type="file" id="file" accept="image/jpeg,image/png,image/webp" multiple>
+        <span class="pick-empty">
+          <span class="pick-icon">{{ icon('plus', 28) }}</span>
+          <strong>Choose wallpaper images</strong>
+          <small>Or drop them here. JPG, PNG or WEBP, up to 20 MB each.</small>
+        </span>
+        <span class="pick-previews" id="previews"></span>
+      </label>
+      <p class="picked" id="picked" hidden></p>
+
+      <label class="field"><input type="text" id="name" maxlength="80" placeholder=" " autocomplete="off"><span id="nameLbl">Name</span></label>
+      <p class="bulk-note" id="bulkNote" hidden>Names are numbered: <b id="bulkEx">Wallpaper 1, Wallpaper 2, …</b></p>
+      <label class="field"><input type="text" id="author" maxlength="60" placeholder=" " autocomplete="off"><span>Author</span></label>
+      <label class="field"><input type="text" id="copy" maxlength="120" placeholder=" " autocomplete="off"><span>Copyright (optional)</span></label>
+      <label class="field"><input type="text" id="cols" maxlength="200" placeholder=" " autocomplete="off"><span>Collections, separated by commas</span></label>
+      <div class="tagchips" id="colChips"></div>
+
+      <div class="toggles">
+        <label class="toggle"><span>Featured<small>Shown first in the app</small></span><input class="switch" type="checkbox" id="featured"></label>
+        <label class="toggle"><span>Allow download<small>People can save it from the app</small></span><input class="switch" type="checkbox" id="dl" checked></label>
+      </div>
+
+      <div class="progress up-bar" id="bar" hidden><i id="barI"></i></div>
+      <p class="bulk-progress" id="bulkProgress" hidden></p>
+      <div class="form-acts">
+        <button class="btn lg" id="save">Upload</button>
+        <button class="btn ghost lg" id="cancel" hidden>Cancel</button>
+      </div>
+    </section>
+
+    <div class="w-side">
+      <section class="panel w-json">
+        <div class="w-json-head">
+          <h2>List for your app</h2>
+          <span class="w-json-acts">
+            <button class="btn ghost sm" id="shuffleJson">{{ icon('shuffle', 16) }}Shuffle order</button>
+            <button class="btn ghost sm" id="copyUrl">{{ icon('copy', 16) }}Copy link</button>
+            <a class="btn ghost sm" id="openUrl" target="_blank" rel="noopener noreferrer">{{ icon('open', 16) }}Open</a>
+          </span>
+        </div>
+        <code class="url" id="jsonUrl">…</code>
+      </section>
+
+      <div class="w-grid" id="grid"></div>
+      <div class="state" id="empty" hidden>
+        <span class="glyph">{{ icon('wallpaper', 32) }}</span>
+        <h2>No wallpapers yet</h2>
+        <p>Upload your first one with the form.</p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<dialog class="dlg" id="dlg">
+  <form method="dialog">
+    <h2 id="dlgTitle"></h2><p id="dlgText"></p>
+    <div class="dlg-actions"><button class="btn ghost" value="cancel">Cancel</button><button class="btn danger" value="ok">Delete</button></div>
+  </form>
+</dialog>
+{% endblock %}
+{% block scripts %}<script src="{{ asset('js/wallpapers.js') }}"></script>{% endblock %}

@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+{% block title %}Vault{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/vault.css') }}">
+<link rel="preload" href="{{ asset('js/vault.js') }}" as="script">{% endblock %}
+{% block body_class %}vault{% endblock %}
+{% block body %}
+<div class="privacy" id="privacy" aria-hidden="true">{{ icon('lock', 40) }}</div>
+
+<nav class="nav" id="nav" aria-label="Sections">
+  <button class="nav-btn on" id="tabPhotos" data-view="photos"><span class="pill">{{ icon('image') }}</span><span class="nav-lbl">Photos</span></button>
+  <button class="nav-btn" id="tabFavs" data-view="favs"><span class="pill">{{ icon('heart_o') }}</span><span class="nav-lbl">Favourites</span></button>
+  <button class="nav-btn" id="tabMem" data-view="memories"><span class="pill">{{ icon('history') }}</span><span class="nav-lbl">Memories</span></button>
+  <button class="nav-btn" id="tabFolders" data-view="folders"><span class="pill">{{ icon('folder') }}</span><span class="nav-lbl">Folders</span></button>
+  <button class="nav-btn" id="tabIgn" data-view="ignored"><span class="pill">{{ icon('eye_off') }}</span><span class="nav-lbl">Ignored</span></button>
+</nav>
+
+<div class="main" id="main">
+  <header class="bar" id="bar">
+    <a class="icon-btn" id="back" href="/" aria-label="Back to home" title="Back to home">{{ icon('back') }}</a>
+    <h1 class="bar-title" id="ttl">Vault</h1>
+    <label class="search">
+      {{ icon('search', 20) }}
+      <input id="q" type="search" placeholder="Search captions and names" autocomplete="off" spellcheck="false" enterkeyhint="search">
+      <kbd class="search-key" aria-hidden="true">/</kbd>
+    </label>
+    <span class="bar-tools">
+      <button class="icon-btn" id="fRename" aria-label="Rename folder" title="Rename folder" hidden>{{ icon('pencil') }}</button>
+      <button class="icon-btn" id="fDelete" aria-label="Delete folder" title="Delete folder" hidden>{{ icon('delete') }}</button>
+      <button class="icon-btn" id="addPhotos" aria-label="Add photos" title="Add photos (or drop / paste them anywhere)">{{ icon('plus') }}</button>
+      <button class="icon-btn" id="sortBtn" aria-label="Layout and sort" title="Layout and sort">{{ icon('view_rows') }}</button>
+      <button class="icon-btn" id="selToggle" aria-label="Select" title="Select">{{ icon('select') }}</button>
+      <button class="icon-btn" id="shuffle" aria-label="Open a random photo" title="Random photo">{{ icon('shuffle') }}</button>
+      <span class="more-wrap">
+        <button class="icon-btn" id="moreBtn" aria-label="More" title="More" aria-haspopup="menu" aria-expanded="false">{{ icon('more') }}</button>
+        <div class="more-menu" id="moreMenu" role="menu" hidden>
+          <button role="menuitem" id="dupesBtn">{{ icon('copy', 20) }}<span>Find duplicates</span></button>
+          {% if trash_days %}<button role="menuitem" id="trashBtn">{{ icon('delete', 20) }}<span>Trash</span></button>{% endif %}
+          <button role="menuitem" id="linksBtn">{{ icon('link', 20) }}<span>Shared links</span></button>
+          <button role="menuitem" id="statsBtn">{{ icon('chart', 20) }}<span>Vault insights</span></button>
+          <button role="menuitem" id="gamesBtn">{{ icon('gamepad', 20) }}<span>Games</span></button>
+          <button role="menuitem" id="themesBtn">{{ icon('palette', 20) }}<span>Themes</span></button>
+          <button role="menuitem" id="zipFolder" hidden>{{ icon('download', 20) }}<span>Download this folder</span></button>
+          <button role="menuitem" id="uploadConfig">{{ icon('phone', 20) }}<span>Phone backup</span></button>
+          <button role="menuitem" id="shortcutsBtn">{{ icon('keyboard', 20) }}<span>Keyboard shortcuts</span></button>
+          <div class="theme-row" role="group" aria-label="Appearance">
+            <span>Appearance</span>
+            <span class="seg" id="themeSeg">
+              <button data-theme="auto" title="Match the device">Auto</button><button data-theme="light">Light</button><button data-theme="dark">Dark</button>
+            </span>
+          </div>
+          <button role="menuitem" id="logout">{{ icon('logout', 20) }}<span>Sign out</span></button>
+        </div>
+      </span>
+      <input type="file" id="addInput" accept="image/*" multiple hidden>
+    </span>
+  </header>
+
+  <div class="count-row">
+    <div class="count" id="count" aria-live="polite">Loading…</div>
+    <div class="dupe-tools" id="dupeTools" hidden>
+      <label class="dupe-strict"><input class="switch" type="checkbox" id="dupeStrict"><span>Only near-identical</span></label>
+      <button class="btn tonal sm" id="dupeSelect">{{ icon('select_all', 16) }}Select extra copies</button>
+    </div>
+    <div class="dupe-tools" id="trashTools" hidden>
+      <button class="btn ghost danger sm" id="trashEmpty">{{ icon('delete_forever', 16) }}Empty Trash</button>
+    </div>
+  </div>
+  <div class="gwrap"><div class="grid" id="grid" role="list"></div><div class="heads" id="heads" hidden></div></div>
+  <div class="datepill" id="datePill" aria-hidden="true" hidden></div>
+  <div class="folders" id="folders" hidden></div>
+  <div id="sentinel" class="sentinel"><span class="spinner" id="moreSpin" hidden></span></div>
+
+  <div class="state" id="empty" hidden>
+    <span class="glyph">{{ icon('image', 32) }}</span>
+    <h2 id="emptyTitle">No images yet</h2>
+    <p id="emptyText">Images you upload from the Private upload page will show up here.</p>
+  </div>
+</div>
+
+<div class="selbar" id="selbar" role="toolbar" aria-label="Selection">
+  <button class="icon-btn" id="selCancel" aria-label="Cancel selection" title="Cancel">{{ icon('close') }}</button>
+  <b class="sel-n"><span id="selN">0</span><span class="lbl"> selected</span></b>
+  <button class="icon-btn" id="selAll" aria-label="Select all" title="Select all loaded">{{ icon('select_all') }}</button>
+  <button class="icon-btn only-trash" id="selRestore" aria-label="Restore" title="Restore">{{ icon('restore') }}</button>
+  <button class="icon-btn no-trash" id="selFav" aria-label="Favourite" title="Favourite / unfavourite">{{ icon('heart_o') }}</button>
+  <button class="icon-btn no-trash" id="selIgn" aria-label="Ignore" title="Ignore / unignore">{{ icon('eye_off') }}</button>
+  <button class="icon-btn no-trash" id="selAdd" aria-label="Add to folder" title="Add to folder">{{ icon('folder_add') }}</button>
+  <button class="icon-btn no-trash" id="selZip" aria-label="Download as ZIP" title="Download as ZIP">{{ icon('download') }}</button>
+  <button class="icon-btn" id="selRem" aria-label="Remove from this folder" title="Remove from this folder" hidden>{{ icon('folder_remove') }}</button>
+  <button class="icon-btn danger" id="selDel" aria-label="Delete" title="Delete">{{ icon('delete') }}</button>
+</div>
+
+<!-- drop photos anywhere -->
+<div class="dropzone" id="dropZone" hidden><div class="dropzone-card">{{ icon('upload', 40) }}<b id="dropTitle">Drop to add to your vault</b><span>Photos only. Other files go through Private upload.</span></div></div>
+
+<!-- upload progress -->
+<section class="tray" id="tray" hidden aria-live="polite" aria-label="Adding photos">
+  <div class="tray-head"><b id="trayTitle">Adding photos</b><button class="icon-btn" id="trayClose" aria-label="Close" title="Close">{{ icon('close', 20) }}</button></div>
+  <div class="progress" id="trayBar"><i></i></div>
+  <ul class="tray-list" id="trayList"></ul>
+</section>
+
+<!-- keyboard shortcuts -->
+<dialog class="dlg keys" id="kdlg">
+  <h2>Keyboard shortcuts</h2>
+  <div class="keys-cols">
+    <section><h3>Photos</h3><dl>
+      <dt><kbd>/</kbd></dt><dd>Search</dd>
+      <dt><kbd>Ctrl</kbd> click</dt><dd>Start selecting</dd>
+      <dt><kbd>Shift</kbd> click</dt><dd>Select a range</dd>
+      <dt><kbd>Ctrl</kbd> <kbd>A</kbd></dt><dd>Select all loaded</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Stop selecting</dd>
+      <dt><kbd>Ctrl</kbd> <kbd>V</kbd></dt><dd>Add copied photos</dd>
+      <dt><kbd>Esc</kbd> <kbd>Esc</kbd></dt><dd>Close the vault at once</dd>
+      <dt><kbd>?</kbd></dt><dd>This list</dd>
+    </dl></section>
+    <section><h3>Viewer</h3><dl>
+      <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Previous, next</dd>
+      <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>Zoom in, out, reset</dd>
+      <dt><kbd>F</kbd></dt><dd>Favourite</dd>
+      <dt><kbd>S</kbd></dt><dd>Share / make a link</dd>
+      <dt><kbd>I</kbd></dt><dd>Details</dd>
+      <dt><kbd>Delete</kbd></dt><dd>{{ 'Move to Trash' if trash_days else 'Delete' }}</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Close</dd>
+    </dl><h3>Editor</h3><dl>
+      <dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Undo</dd>
+      <dt><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd></dt><dd>Redo</dd>
+    </dl></section>
+  </div>
+  <div class="dlg-actions"><button class="btn ghost" id="kClose">Close</button></div>
+</dialog>
+
+<!-- confirm -->
+<dialog class="dlg" id="dlg">
+  <form method="dialog">
+    <h2 id="dlgTitle"></h2><p id="dlgText"></p>
+    <div class="dlg-actions"><button class="btn ghost" value="cancel">Cancel</button><button class="btn danger" value="ok" id="dlgOk">Delete</button></div>
+  </form>
+</dialog>
+
+<!-- text prompt -->
+<dialog class="dlg" id="pdlg">
+  <form id="pform" method="dialog">
+    <h2 id="pTitle"></h2>
+    <label class="field" id="pInputWrap"><input id="pInput" maxlength="60" autocomplete="off" placeholder=" "><span id="pInputLbl">Name</span></label>
+    <label class="field" id="pAreaWrap"><textarea id="pArea" rows="4" maxlength="500" placeholder=" "></textarea><span id="pAreaLbl">Text</span></label>
+    <div class="dlg-actions"><button class="btn ghost" type="button" id="pCancel">Cancel</button><button class="btn" type="submit" id="pOk">Save</button></div>
+  </form>
+</dialog>
+
+<!-- layout + sort -->
+<dialog class="dlg" id="sdlg">
+  <h2>Layout</h2>
+  <div class="lay-pick" id="layOpts" role="radiogroup" aria-label="Layout">
+    <button type="button" data-l="grid" role="radio">{{ icon('grid_view', 26) }}<b>Grid</b><small>Even squares</small></button>
+    <button type="button" data-l="rows" role="radio">{{ icon('view_rows', 26) }}<b>Rows</b><small>Full photos, by date</small></button>
+    <button type="button" data-l="mosaic" role="radio">{{ icon('mosaic', 26) }}<b>Mosaic</b><small>Columns, no cropping</small></button>
+  </div>
+  <div class="lay-size"><span>Photo size</span>
+    <span class="seg" id="sizeOpts" role="radiogroup" aria-label="Photo size"><button type="button" data-s="s">Small</button><button type="button" data-s="m">Medium</button><button type="button" data-s="l">Large</button></span>
+  </div>
+  <p class="lay-hint">Tip: pinch the photos with two fingers, or press + and −, to change the size.</p>
+  <h2 class="sort-h">Sort by</h2>
+  <div class="menu" id="sortOpts"></div>
+  <div class="dlg-actions"><button class="btn ghost" id="sClose">Close</button></div>
+</dialog>
+
+<!-- folder picker -->
+<dialog class="dlg" id="fdlg">
+  <h2>Add to folder</h2>
+  <div class="menu" id="fpick"></div>
+  <div class="dlg-actions"><button class="btn ghost" id="fCancel">Cancel</button></div>
+</dialog>
+
+<!-- phone backup settings -->
+<dialog class="dlg up" id="uploadDlg">
+  <div class="up-head">
+    <h2>Phone backup</h2>
+    <p>Pick a phone and control its background photo uploads. New phones start switched off.</p>
+  </div>
+  <div class="up-body">
+    <div class="picker" id="uploadPicker">
+      <button type="button" class="picker-btn" id="uploadPickerBtn" aria-haspopup="listbox" aria-expanded="false"></button>
+      <div class="picker-menu" id="uploadDevices" role="listbox" hidden></div>
+    </div>
+    <div class="picker-foot">
+      <span class="picker-count" id="uploadCount"></span>
+      <span class="phone-actions">
+        <button class="btn ghost sm" type="button" id="uploadRename">{{ icon('pencil', 16) }}Rename</button>
+        <button class="btn ghost sm danger" type="button" id="uploadDelete">{{ icon('delete', 16) }}Remove</button>
+      </span>
+    </div>
+    <select id="uploadDevice" hidden aria-hidden="true"></select>
+
+    <form id="uploadForm">
+      <div id="uploadSettings">
+        <h3 class="up-sec">Backup</h3>
+        <div class="up-card">
+          <label class="up-row"><span>Back up this phone<small>Upload new photos in the background</small></span><input class="switch" id="uploadEnabled" type="checkbox"></label>
+          <label class="up-row"><span>Wi-Fi only<small>Never use mobile data</small></span><input class="switch" id="uploadWifi" type="checkbox"></label>
+          <label class="up-row"><span>Include existing photos<small>Also upload what is already on the phone</small></span><input class="switch" id="uploadExisting" type="checkbox"></label>
+        </div>
+        <h3 class="up-sec">Schedule</h3>
+        <div class="grid2">
+          <label class="field"><input id="uploadInterval" type="number" min="30" inputmode="numeric" placeholder=" "><span>Check every (seconds)</span></label>
+          <label class="field"><input id="uploadMinAge" type="number" min="0" inputmode="numeric" placeholder=" "><span>Wait after taken (seconds)</span></label>
+          <label class="field"><select id="uploadMode"><option value="normal">Normal, no delay</option><option value="slow">Slow, with a delay</option></select><span>Upload speed</span></label>
+          <label class="field"><input id="uploadSlowDelay" type="number" min="1" inputmode="numeric" placeholder=" "><span>Delay between files (seconds)</span></label>
+          <label class="field"><input id="uploadStart" type="number" min="0" max="23" inputmode="numeric" placeholder=" "><span>From hour (0–23)</span></label>
+          <label class="field"><input id="uploadEnd" type="number" min="0" max="23" inputmode="numeric" placeholder=" "><span>Until hour (0–23)</span></label>
+        </div>
+        <h3 class="up-sec">What to upload</h3>
+        <label class="field"><input id="uploadFolders" type="text" placeholder=" " spellcheck="false"><span>Folders, separated by commas</span></label>
+        <label class="field"><input id="uploadExtensions" type="text" placeholder=" " spellcheck="false"><span>File types, separated by commas</span></label>
+        <label class="field"><input id="uploadMaxBytes" type="number" min="1" inputmode="numeric" placeholder=" "><span>Largest file (bytes)</span></label>
+        <p class="up-hint" id="uploadMaxHint"></p>
+      </div>
+    </form>
+  </div>
+  <div class="up-foot">
+    <span class="up-status" id="uploadStatus" role="status"></span>
+    <button class="btn ghost" type="button" id="uploadClose">Close</button>
+    <button class="btn" type="submit" form="uploadForm" id="uploadSave">Save</button>
+  </div>
+</dialog>
+
+<!-- share one photo -->
+<dialog class="dlg share" id="shdlg">
+  <div class="sh-head"><span class="sh-th" id="shTh"></span><div><h2>Share</h2><p class="sh-name" id="shName"></p></div></div>
+  <button class="btn tonal block" type="button" id="shSend">{{ icon('share', 18) }}<span id="shSendLbl">Send the picture</span></button>
+  <h3 class="up-sec">Public link</h3>
+  <p class="sh-hint">Anyone with the link can see and download this photo. Nothing is uploaded again, and you can turn the link off at any time.</p>
+  <div class="sh-label">Link works for</div>
+  <div class="seg sh-hours" id="shHours" role="radiogroup" aria-label="Link works for">
+    <button type="button" data-h="1" role="radio">1 hour</button><button type="button" data-h="24" role="radio">1 day</button><button type="button" data-h="168" role="radio">7 days</button><button type="button" data-h="720" role="radio">30 days</button><button type="button" data-h="0" role="radio">Always</button>
+  </div>
+  <label class="up-row sh-clean"><span>Remove location and camera details<small>GPS position, camera, dates and other hidden data are taken out of the file people get</small></span><input class="switch" id="shClean" type="checkbox" checked></label>
+  <button class="btn block" type="button" id="shCreate">{{ icon('link', 18) }}Create link</button>
+  <div class="sh-out" id="shOut" hidden>
+    <input id="shLink" readonly aria-label="Link" spellcheck="false">
+    <button class="btn sm" type="button" id="shCopy">{{ icon('copy', 16) }}Copy</button>
+  </div>
+  <div class="menu sh-list" id="shList"></div>
+  <div class="dlg-actions"><button class="btn ghost" type="button" id="shClose">Close</button></div>
+</dialog>
+
+<!-- all links -->
+<dialog class="dlg links" id="lkdlg">
+  <h2>Shared links</h2>
+  <p id="lkText">Links you made to single photos. Turn one off and it stops working at once.</p>
+  <div class="menu lk-list" id="lkList"></div>
+  <div class="dlg-actions"><button class="btn ghost danger" type="button" id="lkClean" hidden>Remove expired</button><button class="btn ghost" type="button" id="lkClose">Close</button></div>
+</dialog>
+
+<!-- themes -->
+<dialog class="dlg themes" id="thdlg">
+  <h2>Themes</h2>
+  <p>Changes every page of the site, on this browser.</p>
+  <div class="lay-size"><span>Mode</span>
+    <span class="seg" id="thMode"><button type="button" data-theme="auto" title="Match the device">Auto</button><button type="button" data-theme="light">Light</button><button type="button" data-theme="dark">Dark</button></span>
+  </div>
+  <div class="th-grid" id="thGrid" role="radiogroup" aria-label="Colour theme"></div>
+  <div class="th-custom">
+    <label class="th-color"><input type="color" id="thColor" value="#1f4fa3" aria-label="Pick your colour"><span>Pick your own colour</span></label>
+  </div>
+  <label class="up-row th-black"><span>Pure black when dark<small>Saves battery on OLED phone screens</small></span><input class="switch" id="thBlack" type="checkbox"></label>
+  <div class="dlg-actions"><button class="btn ghost" type="button" id="thClose">Done</button></div>
+</dialog>
+
+<!-- games (the game code loads the first time this opens) -->
+<dialog class="games" id="gmdlg" aria-label="Games">
+  <div class="gm-bar">
+    <button class="icon-btn" id="gmBack" aria-label="Back" title="Back">{{ icon('back') }}</button>
+    <h2 id="gmTitle">Games</h2>
+    <span class="gm-stat" id="gmStat"></span>
+  </div>
+  <div class="gm-body" id="gmBody"><div class="st-wait"><span class="spinner"></span></div></div>
+</dialog>
+
+<!-- insights -->
+<dialog class="dlg stats" id="stdlg">
+  <h2>Vault insights</h2>
+  <div id="stBody"><div class="st-wait"><span class="spinner"></span></div></div>
+  <div class="dlg-actions"><button class="btn ghost" type="button" id="stClose">Close</button></div>
+</dialog>
+
+<!-- viewer -->
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <div class="stage" id="stage"><img id="lbImg" alt="" draggable="false"></div>
+  <div class="lb-top">
+    <button class="icon-btn" id="lbClose" aria-label="Close" title="Close (Esc)">{{ icon('close') }}</button>
+    <div class="lb-title"><div id="lbName"></div><div id="lbMeta"></div></div>
+    <button class="icon-btn no-trash" id="lbCap" aria-label="Edit caption" title="Caption">{{ icon('pencil') }}</button>
+    <button class="icon-btn no-trash" id="lbFolder" aria-label="Add to folder" title="Add to folder">{{ icon('folder_add') }}</button>
+    <button class="icon-btn no-trash" id="lbShare" aria-label="Share" title="Share (S)">{{ icon('share') }}</button>
+    <button class="icon-btn only-trash" id="lbRestore" aria-label="Restore" title="Restore">{{ icon('restore') }}</button>
+    <a class="icon-btn" id="lbDl" aria-label="Download" title="Download">{{ icon('download') }}</a>
+    <button class="icon-btn" id="lbDel" aria-label="Delete" title="Delete">{{ icon('delete') }}</button>
+  </div>
+  <button class="icon-btn nav-arrow prev" id="lbPrev" aria-label="Previous">{{ icon('prev', 30) }}</button>
+  <button class="icon-btn nav-arrow next" id="lbNext" aria-label="Next">{{ icon('next', 30) }}</button>
+  <div class="lb-cap" id="lbCaption" hidden></div>
+  <div class="lb-bottom">
+    <div class="lb-act">
+      <button class="icon-btn" id="lbFav" aria-label="Favourite" title="Favourite"></button>
+      <button class="icon-btn no-trash" id="lbEdit" aria-label="Edit photo" title="Edit photo">{{ icon('tune') }}</button>
+      <button class="icon-btn" id="lbInfo" aria-label="Photo details" title="Details (i)">{{ icon('info') }}</button>
+      <button class="icon-btn no-trash" id="lbIgn" aria-label="Ignore" title="Ignore"></button>
+      <button class="icon-btn" id="lbPlay" aria-label="Slideshow" title="Slideshow">{{ icon('play') }}</button>
+    </div>
+    <div class="lb-count" id="lbCount"></div>
+  </div>
+  <span class="spinner lb-spin" id="lbSpin" hidden></span>
+  <aside class="sheet" id="sheet" hidden aria-label="Photo details">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head"><h3>Details</h3><button class="icon-btn" id="sheetClose" aria-label="Close details">{{ icon('close', 20) }}</button></div>
+    <div id="infoBody"></div>
+  </aside>
+</div>
+
+<script type="application/json" id="page-config">{{ {"idle": idle_minutes|int, "maxPhoto": vault_max_photo(), "editorJs": asset("js/editor.js"), "editorCss": asset("css/editor.css"), "imgKey": img_key, "trashDays": trash_days, "gamesJs": asset("js/games.js"), "gamesCss": asset("css/games.css"), "palettes": palettes} | tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ asset('js/vault.js') }}"></script>{% endblock %}
