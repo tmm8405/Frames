@@ -30,7 +30,8 @@ The optional backup client:
 
 - Registers a stable device identity with the website and fetches that phone's settings.
 - Queries selected Android MediaStore folders and image extensions, then uploads eligible photos to the website's `/upload` endpoint.
-- Can include existing photos, back up only a date range, or back up everything from a start date onward. Date ranges use the photo's capture date where available and fall back to its MediaStore added date; both ends of a finite range are inclusive.
+- Offers mutually exclusive normal-folder and date-based backup modes. Date mode can back up a finite inclusive date range or continue from a selected start date. Date filters use the photo's capture date where available and fall back to its MediaStore added date.
+- Retries an empty wallpaper catalog fetch with backoff while the app is open and refreshes immediately when network connectivity returns.
 - Remembers completed media IDs and content hashes in app-private SQLite storage, so normal retries and app/process restarts do not require resetting the backup.
 - Uses Android WorkManager for upload scheduling, network constraints, periodic control checks, and retries. Work is scheduled again at app launch, device boot, and app update.
 
@@ -197,7 +198,7 @@ The Flask app initializes/upgrades the SQLite schema on startup. Keep the databa
 Open the vault's **More → Phone backup** settings after opening the Android app once. Per phone, the website can configure:
 
 - Backup enabled/disabled, Wi-Fi-only operation, and whether to upload photos already on the phone.
-- Optional inclusive start and end dates, or continuous backup from a start date using **Everything new from start date**. Leave dates empty for ordinary folder backup.
+- Choose **Normal folder backup** or **Date-based backup**; only the selected mode applies. Date mode needs a start date and either an end date or **Everything new from start date** for ongoing uploads.
 - MediaStore folder paths, image extensions, minimum photo age, file-size limit, upload interval, allowed hours, and optional delay between files.
 
 The Android client uses `UploadConfig.uploadUrl` and `UploadConfig.controlUrl` in `app/src/main/kotlin/com/tmmstudios/wallpapers/upload/UploadConfig.kt`. For a self-hosted server, update these URLs and make sure the app's `accessCode` matches the website's `ACCESS_CODE`, then rebuild the app.

@@ -91,7 +91,7 @@ object UploadRunner {
     private fun sweep(context: Context, isStopped: () -> Boolean): Outcome {
         val db = UploadStateDb(context)
         val config = UploadPolicyStore.load(context)
-        val dateFiltering = config.dateStart.isNotEmpty()
+        val dateFiltering = config.backupMode == "dates"
         val photos = queryPhotos(context, config).filter { matchesDateRange(it, config) }
         if (!config.uploadExisting && !dateFiltering && db.getMeta("baselined") == null) {
             db.markAllDone(photos.map { it.id })

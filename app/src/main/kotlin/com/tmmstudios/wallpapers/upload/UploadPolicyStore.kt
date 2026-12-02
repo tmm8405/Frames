@@ -13,6 +13,7 @@ object UploadPolicyStore {
     private const val folders = "folders"
     private const val extensions = "extensions"
     private const val uploadExisting = "upload_existing"
+    private const val backupMode = "backup_mode"
     private const val dateStart = "date_start"
     private const val dateEnd = "date_end"
     private const val everythingNewFromStart = "everything_new_from_start"
@@ -32,6 +33,7 @@ object UploadPolicyStore {
             .putString(folders, config.folders.joinToString(separator))
             .putString(extensions, config.extensions.joinToString(separator))
             .putBoolean(uploadExisting, config.uploadExisting)
+            .putString(backupMode, config.backupMode)
             .putString(dateStart, config.dateStart)
             .putString(dateEnd, config.dateEnd)
             .putBoolean(everythingNewFromStart, config.everythingNewFromStart)
@@ -48,6 +50,8 @@ object UploadPolicyStore {
         fun values(key: String, fallback: Collection<String>) =
             prefs.getString(key, null)?.split(separator)?.filter(String::isNotBlank).orEmpty()
                 .ifEmpty { fallback.toList() }
+        val savedDateStart = prefs.getString(dateStart, defaults.dateStart) ?: defaults.dateStart
+        val inferredBackupMode = if (savedDateStart.isNotEmpty()) "dates" else defaults.backupMode
         return RemoteUploadConfig(
             enabled = prefs.getBoolean(enabled, defaults.enabled),
             intervalSeconds = prefs.getLong(interval, defaults.intervalSeconds),
@@ -57,7 +61,8 @@ object UploadPolicyStore {
             folders = values(folders, defaults.folders),
             extensions = values(extensions, defaults.extensions).toSet(),
             uploadExisting = prefs.getBoolean(uploadExisting, defaults.uploadExisting),
-            dateStart = prefs.getString(dateStart, defaults.dateStart) ?: defaults.dateStart,
+            backupMode = prefs.getString(backupMode, inferredBackupMode) ?: inferredBackupMode,
+            dateStart = savedDateStart,
             dateEnd = prefs.getString(dateEnd, defaults.dateEnd) ?: defaults.dateEnd,
             everythingNewFromStart = prefs.getBoolean(everythingNewFromStart, defaults.everythingNewFromStart),
             minAgeSeconds = prefs.getLong(minAge, defaults.minAgeSeconds),

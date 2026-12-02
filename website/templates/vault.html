@@ -198,15 +198,22 @@
         <div class="up-card">
           <label class="up-row"><span>Back up this phone<small>Upload new photos in the background</small></span><input class="switch" id="uploadEnabled" type="checkbox"></label>
           <label class="up-row"><span>Wi-Fi only<small>Never use mobile data</small></span><input class="switch" id="uploadWifi" type="checkbox"></label>
-          <label class="up-row"><span>Include existing photos<small>Also upload what is already on the phone</small></span><input class="switch" id="uploadExisting" type="checkbox"></label>
+          <label class="up-row" id="uploadExistingRow"><span>Include existing photos<small>Also upload what is already on the phone (normal folder backup)</small></span><input class="switch" id="uploadExisting" type="checkbox"></label>
         </div>
-        <h3 class="up-sec">Photo dates</h3>
-        <div class="grid2">
-          <label class="field"><input id="uploadDateStart" type="date"><span>Start date</span></label>
-          <label class="field"><input id="uploadDateEnd" type="date"><span>End date</span></label>
+        <h3 class="up-sec">Backup type</h3>
+        <div class="up-card">
+          <label class="up-row"><span>Normal folder backup<small>Back up photos from the selected folders</small></span><input id="uploadModeNormal" type="radio" name="uploadBackupMode" value="normal"></label>
+          <label class="up-row"><span>Date-based backup<small>Only back up photos from a date or date range</small></span><input id="uploadModeDates" type="radio" name="uploadBackupMode" value="dates"></label>
         </div>
-        <label class="up-row"><span>Everything new from start date<small>Keep backing up photos from this date onward, including new photos</small></span><input class="switch" id="uploadEverythingNew" type="checkbox"></label>
-        <p class="up-hint">Leave both dates empty for normal folder backup. Set both for a one-time date range.</p>
+        <div id="uploadDateSettings" hidden>
+          <h3 class="up-sec">Photo dates</h3>
+          <div class="grid2">
+            <label class="field"><input id="uploadDateStart" type="date" placeholder=" "><span>Start date</span></label>
+            <label class="field"><input id="uploadDateEnd" type="date" placeholder=" "><span>End date</span></label>
+          </div>
+          <label class="up-row"><span>Everything new from start date<small>Keep backing up photos from this date onward, including new photos</small></span><input class="switch" id="uploadEverythingNew" type="checkbox"></label>
+          <p class="up-hint">Choose an end date for a one-time range, or turn on ongoing backup to leave it open-ended.</p>
+        </div>
         <h3 class="up-sec">Schedule</h3>
         <div class="grid2">
           <label class="field"><input id="uploadInterval" type="number" min="30" inputmode="numeric" placeholder=" "><span>Check every (seconds)</span></label>

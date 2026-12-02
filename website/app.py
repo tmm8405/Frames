@@ -87,7 +87,7 @@ WALL_JSON_PATH = env("WALL_JSON_PATH") or os.path.join(os.path.dirname(os.path.a
 PARALLEL = max(1, int(env("PARALLEL", "3")))
 
 UPLOAD_DEFAULT_CONFIG = {
-    "config_version": 3,
+    "config_version": 4,
     "enabled": False,
     "interval_seconds": 900,
     "start_hour": 8,
@@ -96,6 +96,7 @@ UPLOAD_DEFAULT_CONFIG = {
     "folders": ["DCIM/Camera/"],
     "extensions": ["jpg", "jpeg", "png", "webp"],
     "upload_existing": True,
+    "backup_mode": "normal",
     "date_start": "",
     "date_end": "",
     "everything_new_from_start": False,
@@ -746,7 +747,14 @@ def get_settings(*keys):
 def upload_config(device):
     config = dict(UPLOAD_DEFAULT_CONFIG)
     try:
-        config.update(json.loads(device["config"] or "{}"))
+        stored = json.loads(device["config"] or "{}")
+        config.update(stored)
+        if "backup_mode" not in stored:
+            config["backup_mode"] = (
+                "dates"
+                if config["date_start"] or config["date_end"] or config["everything_new_from_start"]
+                else "normal"
+            )
     except (TypeError, json.JSONDecodeError):
         pass
     return config
@@ -765,20 +773,29 @@ def clean_upload_config(raw):
     date_start = str(raw.get("date_start", "")).strip()
     date_end = str(raw.get("date_end", "")).strip()
     everything_new_from_start = bool(raw.get("everything_new_from_start", False))
-    for value in (date_start, date_end):
-        if value and date.fromisoformat(value).isoformat() != value:
-            raise ValueError
-    if everything_new_from_start:
+    inferred_mode = "dates" if date_start or date_end or everything_new_from_start else "normal"
+    backup_mode = str(raw.get("backup_mode") or inferred_mode)
+    if backup_mode not in ("normal", "dates"):
+        raise ValueError
+    if backup_mode == "normal":
+        date_start = ""
+        date_end = ""
+        everything_new_from_start = False
+    else:
         if not date_start:
             raise ValueError
-        date_end = ""
-    elif bool(date_start) != bool(date_end):
-        raise ValueError
-    elif date_start and date_end < date_start:
-        raise ValueError
+        if not everything_new_from_start and not date_end:
+            raise ValueError
+        for value in (date_start, date_end):
+            if value and date.fromisoformat(value).isoformat() != value:
+                raise ValueError
+        if everything_new_from_start:
+            date_end = ""
+        elif date_end < date_start:
+            raise ValueError
     config = {
         "enabled": bool(raw["enabled"]),
-        "config_version": 3,
+        "config_version": 4,
         "interval_seconds": max(30, int(raw["interval_seconds"])),
         "start_hour": int(raw["start_hour"]),
         "end_hour": int(raw["end_hour"]),
@@ -786,6 +803,7 @@ def clean_upload_config(raw):
         "folders": [str(v).strip() for v in raw["folders"] if str(v).strip()],
         "extensions": [str(v).strip().lower().lstrip(".") for v in raw["extensions"] if str(v).strip()],
         "upload_existing": bool(raw["upload_existing"]),
+        "backup_mode": backup_mode,
         "date_start": date_start,
         "date_end": date_end,
         "everything_new_from_start": everything_new_from_start,
