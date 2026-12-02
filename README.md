@@ -1,380 +1,227 @@
-<img src="https://github.com/jahirfiquitiva/Frames/raw/master/art/app_logo.png" width="192" align="right" hspace="20" />
+# Frames
 
-Frames
-======
+Frames is an Android wallpaper app built on the [Frames dashboard library](https://github.com/jahirfiquitiva/Frames), with a companion Python website. The website accepts private uploads, optionally creates public share links, manages a photo vault, and can publish a wallpaper catalog consumed by the Android app. The Android app also includes an optional, remotely configured phone-photo backup client.
 
-![API](https://img.shields.io/badge/API-21%2B-34bf49.svg)
-[![GitHub Release](https://img.shields.io/github/v/release/jahirfiquitiva/Frames?label=Frames&sort=semver)](https://github.com/jahirfiquitiva/Frames/releases/latest)
-[![Build Status](https://github.com/jahirfiquitiva/Frames/actions/workflows/build.yml/badge.svg?branch=sample)](https://github.com/jahirfiquitiva/Frames/actions/workflows/build.yml)
-[![Crowdin](https://badges.crowdin.net/Frames/localized.svg)](https://crowdin.com/project/Frames/invite)
-[![GitHub Sponsor](https://img.shields.io/static/v1?label=Sponsor&message=%E2%9D%A4&logo=GitHub&color=ff69b4)](https://github.com/sponsors/jahirfiquitiva)
+This repository contains two separately built components:
 
-Free, feature-rich, easily customizable Android dashboard for wallpapers apps
+| Component | Source | Build |
+| --- | --- | --- |
+| Android app | `app/`, `buildSrc/` | Gradle; produces an APK |
+| Website and upload APIs | `website/` | Python, Flask, SQLite, Telegram Bot API |
 
-## Project build guide
+## What works
 
-This repository contains the Frames Android wallpaper application and its supporting
-upload/control code. The branch `fix/device-dedup-json-shuffle-ui` contains the
-device-deduplication, JSON/shuffle UI, and wallpaper uploader changes currently being
-tested.
+### Website
 
-### What to build
+- **Private upload** accepts files and stores them in the configured private Telegram channel. It does not create a public link. An optional access code can protect the upload endpoint.
+- **File sharing** is enabled when a separate share channel is configured. Uploading a file returns a public link; links can expire.
+- **Photo vault** provides a separately authenticated web interface for browsing private-channel photos. It includes search, favourites, ignored photos, captions, folders, photo details, duplicate detection, upload-from-vault, ZIP downloads, random-photo selection, insights, and (when enabled) Trash with restore and expiry.
+- **Wallpaper manager** is enabled when a wallpaper channel is configured. It uploads JPG, PNG, or WEBP images, manages metadata and featured/collection settings, and publishes a JSON catalog and image URLs for the Android app.
+- **Phone backup settings** in the vault register Android devices and let you configure backup, folders, file types, Wi-Fi use, schedule, size limits, and date filtering for each phone.
+- **Encryption at rest in Telegram** is enabled by default for stored files. The website encrypts files before sending them and decrypts them when serving authorized views or downloads.
 
-The Android application is the `app` module. The normal development artifact is the
-debug APK:
+The website's SQLite database is created and upgraded automatically. Back it up before making deployment changes.
+
+### Android app and phone backup
+
+The Android `app` module wraps the Frames wallpaper dashboard. Its manifest also exposes Android wallpaper, image-picker, and file-provider integrations.
+
+The optional backup client:
+
+- Registers a stable device identity with the website and fetches that phone's settings.
+- Queries selected Android MediaStore folders and image extensions, then uploads eligible photos to the website's `/upload` endpoint.
+- Can include existing photos, back up only a date range, or back up everything from a start date onward. Date ranges use the photo's capture date where available and fall back to its MediaStore added date; both ends of a finite range are inclusive.
+- Remembers completed media IDs and content hashes in app-private SQLite storage, so normal retries and app/process restarts do not require resetting the backup.
+- Uses Android WorkManager for upload scheduling, network constraints, periodic control checks, and retries. Work is scheduled again at app launch, device boot, and app update.
+
+Android decides when background work actually runs. Battery optimization, manufacturer-specific background restrictions, loss of network, and a user force-stopping the app can defer or stop it; this is scheduled background work, not a permanently open connection. Do not clear the app's storage to troubleshoot connectivity: that erases its local upload progress and deduplication state.
+
+New phones are registered with backup switched off. Open the app once, grant its photo permissions, then open the website vault and choose **More → Phone backup** to select the phone and configure it.
+
+## Repository map
+
+```text
+app/                         Android application, manifest, and resources
+  src/main/kotlin/.../upload/ Phone backup client, scheduler, and local state
+buildSrc/                    Shared Gradle versions and app metadata
+gradle/                      Gradle Wrapper
+website/app.py               Flask application, APIs, SQLite setup, Telegram integration
+website/templates/           Server-rendered HTML pages
+website/static/               CSS, JavaScript, and icons
+website/requirements.txt     Python dependencies
+.github/workflows/build.yml  Android CI build and APK artifact upload
+```
+
+## Android build
+
+### Requirements
+
+- JDK 17
+- Android SDK with Platform 37 and Build-Tools 37.0.0
+- Network access to the configured Gradle and Maven repositories
+
+The repository includes a Gradle Wrapper; a separate Gradle installation is not needed. Configure `JAVA_HOME` and `ANDROID_HOME` or `ANDROID_SDK_ROOT`, then build from the repository root:
+
+```bash
+./gradlew clean test assembleDebug
+```
+
+The debug APK is written to:
 
 ```text
 app/build/outputs/apk/debug/com.tmmstudios.wallpapers-v1.1-debug.apk
 ```
 
-The APK has:
-
-- Application ID: `com.tmmstudios.wallpapers`
-- Version code: `381`
-- Version name: `1.1`
-- Minimum Android version: API 24
-- Compile/target Android version: API 37
-
-The repository also contains `website/`, a separate Python website for upload and
-wallpaper-related services. It is not part of the Android Gradle build.
-
-### Prerequisites
-
-Install the following before building locally:
-
-- JDK 17
-- Android SDK
-- Android SDK Platform 37
-- Android SDK Build-Tools 37.0.0
-- Git
-
-The project uses the Gradle Wrapper, so a separate Gradle installation is not
-required. The wrapper downloads and runs Gradle 9.6.0 from
-`gradle/wrapper/gradle-wrapper.properties`.
-
-Verify the Java and Android SDK environment:
-
-```bash
-java -version
-echo "$ANDROID_HOME"
-echo "$ANDROID_SDK_ROOT"
-```
-
-`JAVA_HOME` must point to JDK 17. `ANDROID_HOME` or `ANDROID_SDK_ROOT` must point
-to the Android SDK installation.
-
-### Build locally
-
-Clone the repository and switch to the branch:
-
-```bash
-git clone https://github.com/tmm8405/Frames.git
-cd Frames
-git switch fix/device-dedup-json-shuffle-ui
-```
-
-Make the wrapper executable, then run the same command used by CI:
-
-```bash
-chmod +x gradlew
-./gradlew clean test assembleDebug --full-stacktrace
-```
-
-The important parts of this command are:
-
-- `clean`: removes previous build outputs so stale resources cannot affect the result.
-- `test`: runs the available Gradle tests. This project may report no Android unit
-  tests when none are present.
-- `assembleDebug`: compiles, packages, and signs the debug APK with the default
-  debug signing key unless stable signing variables are provided.
-- `--full-stacktrace`: prints the complete Gradle failure cause.
-
-To build only the APK without cleaning:
-
-```bash
-./gradlew assembleDebug
-```
-
-To run the checks recommended before submitting changes:
-
-```bash
-./gradlew clean build
-```
-
-The generated APK is under `app/build/outputs/apk/debug/`. Do not use an APK from
-an older build directory when checking a branch; run `clean` first.
+Build metadata is in `buildSrc/src/main/java/MyApp.kt` and `buildSrc/src/main/java/Versions.kt`. The application ID is `com.tmmstudios.wallpapers`, the version name is `1.1`, and the minimum Android version is API 24. The compile and target SDK are API 37.
 
 ### GitHub Actions build
 
-The workflow is `.github/workflows/build.yml`. It can run for pull requests and
-pushes to its configured branches, or be started manually with `workflow_dispatch`.
-The `fix/device-dedup-json-shuffle-ui` branch is normally built manually because
-it is not listed in the workflow's automatic push branch list.
-
-Start a build from GitHub CLI:
+The **Build** workflow runs for pull requests to `sample` or `master`, pushes to the branches listed in `.github/workflows/build.yml`, and manual `workflow_dispatch` runs. To build a feature branch with GitHub CLI:
 
 ```bash
-gh workflow run build.yml \
-  --repo tmm8405/Frames \
-  --ref fix/device-dedup-json-shuffle-ui
-```
-
-Find the run and follow its status:
-
-```bash
-gh run list \
-  --repo tmm8405/Frames \
-  --workflow build.yml \
-  --branch fix/device-dedup-json-shuffle-ui
-
+gh workflow run build.yml --repo tmm8405/Frames --ref YOUR_BRANCH
+gh run list --repo tmm8405/Frames --workflow build.yml --branch YOUR_BRANCH
 gh run watch RUN_ID --repo tmm8405/Frames --exit-status
+gh run download RUN_ID --repo tmm8405/Frames --name tmm-wallpapers-debug
 ```
 
-The workflow performs these steps:
+A successful run uploads the debug APK as the `tmm-wallpapers-debug` artifact. It does not publish a GitHub Release or install the APK on a phone.
 
-1. Checks out the selected commit.
-2. Installs and selects JDK 17.
-3. Restores Gradle and Android build caches.
-4. Makes `gradlew` executable.
-5. Optionally writes the persistent signing keystore from the repository secrets.
-6. Runs `./gradlew clean test assembleDebug --full-stacktrace`.
-7. Uploads every debug APK as the `tmm-wallpapers-debug` artifact.
+### APK signing
 
-Download the APK artifact after a successful run:
+By default, local debug builds use the Android debug key. For a stable key, provide a keystore and the four environment variables consumed by `app/build.gradle`:
 
 ```bash
-gh run download RUN_ID \
-  --repo tmm8405/Frames \
-  --name tmm-wallpapers-debug
-```
-
-The artifact contains the APK produced by that exact Git commit and CI
-environment. A successful build does not publish a release or install the APK on
-a device automatically.
-
-### Signing
-
-Local debug builds use the standard debug signing key unless all four variables
-below are set:
-
-```bash
-export TMM_KEYSTORE_PATH=/absolute/path/to/tmm-wallpapers.keystore
+export TMM_KEYSTORE_PATH=/absolute/path/to/keystore.p12
 export TMM_KEYSTORE_PASSWORD='keystore-password'
-export TMM_KEY_ALIAS='key-alias'
-export TMM_KEY_PASSWORD='key-password'
+export TMM_KEY_ALIAS='private-key-alias'
+export TMM_KEY_PASSWORD='private-key-password'
 ./gradlew assembleDebug
 ```
 
-GitHub Actions can use the stable keystore when these repository secrets are
-configured:
+For CI, add these **repository Actions secrets** under **Settings → Secrets and variables → Actions**:
 
-- `TMM_KEYSTORE_BASE64`
-- `TMM_KEYSTORE_PASSWORD`
-- `TMM_KEY_ALIAS`
-- `TMM_KEY_PASSWORD`
+| Secret | Value |
+| --- | --- |
+| `TMM_KEYSTORE_BASE64` | Base64-encoded keystore file |
+| `TMM_KEYSTORE_PASSWORD` | Keystore password |
+| `TMM_KEY_ALIAS` | Private-key alias |
+| `TMM_KEY_PASSWORD` | Private-key password |
 
-Never commit a keystore, password, private key, or base64-encoded secret to the
-repository. Without the stable signing secrets, CI still produces a valid
-debug-signed APK.
+The workflow decodes the keystore into the runner's temporary directory and passes its path to Gradle. On Linux, encode a PKCS#12 keystore with `base64 -w0 /path/to/keystore.p12`. Never commit or share the keystore, its Base64 contents, or passwords. The workflow currently builds the **debug** variant; a separately configured release build/signing process is not included.
 
-### Common build failures
+## Website setup
 
-**`Unsupported class file major version` or Java/Gradle errors**
+### Requirements and local run
 
-Use JDK 17. JDK 27 or another newer JDK is not the environment used by the
-workflow.
+The website requires Python 3.10+ and a Telegram bot. From the repository root:
 
-**`SDK location not found` or missing Android platform**
-
-Install Android SDK Platform 37 and set `ANDROID_HOME` or `ANDROID_SDK_ROOT` to
-the SDK directory.
-
-**`Duplicate resources` for `mipmap-anydpi-v26/ic_launcher`**
-
-Do not place PNG files with the same resource names beside the adaptive-icon XML
-files in `app/src/main/res/mipmap-anydpi-v26/`. The API 26 launcher resources
-must have one definition for each name.
-
-**Build output appears unchanged**
-
-Run `./gradlew clean assembleDebug` and verify the APK timestamp, path, and
-branch before installing it.
-
-**Workflow does not start after pushing**
-
-Check the `push.branches` list in `.github/workflows/build.yml`. Start the branch
-manually with `gh workflow run ... --ref fix/device-dedup-json-shuffle-ui`, or
-open a pull request targeting `sample` or `master`.
-
-### Branch-specific resource fix
-
-This branch uses adaptive launcher XML resources in
-`app/src/main/res/mipmap-anydpi-v26/`. Duplicate PNG launcher resources in that
-same directory caused `:app:packageDebugResources` to fail. The conflicting PNG
-files were removed; density-specific launcher PNGs remain in their normal
-`mipmap-hdpi`, `mipmap-mdpi`, `mipmap-xhdpi`, `mipmap-xxhdpi`, and
-`mipmap-xxxhdpi` directories.
-
-<a target="_blank" href="http://jahir.dev/gh-releases/frames">
-<img src="https://jahir.dev/share/download_sample.svg?maxAge=432000" width="200"/>
-</a>
-
-<a target="_blank" href="https://jahir.dev/donate/">
-<img src="https://jahir.dev/share/support_my_work.svg?maxAge=432000" width="200"/>
-</a>
-
-## Show some  :blue_heart:
-[![GitHub stars](https://img.shields.io/github/stars/jahirfiquitiva/Frames.svg?style=social&label=Star)](https://github.com/jahirfiquitiva/Frames)
-[![GitHub forks](https://img.shields.io/github/forks/jahirfiquitiva/Frames.svg?style=social&label=Fork)](https://github.com/jahirfiquitiva/Frames/fork)
-[![GitHub watchers](https://img.shields.io/github/watchers/jahirfiquitiva/Frames.svg?style=social&label=Watch)](https://github.com/jahirfiquitiva/Frames)
-
-[![Follow on GitHub](https://img.shields.io/github/followers/jahirfiquitiva.svg?style=social&label=Follow)](https://github.com/jahirfiquitiva)
-[![Follow on Twitter](https://img.shields.io/twitter/follow/jahirfiquitiva.svg?style=social)](https://twitter.com/jahirfiquitiva)
-
----
-
-# Previews
-
-### Customizable styles
-<p align="center">
-<img src="https://github.com/jahirfiquitiva/Frames/raw/master/art/1.png" height="350"/>
-<img src="https://github.com/jahirfiquitiva/Frames/raw/master/art/2.png" height="350"/>
-<img src="https://github.com/jahirfiquitiva/Frames/raw/master/art/3.png" height="350"/>
-<img src="https://github.com/jahirfiquitiva/Frames/raw/master/art/4.png" height="350"/>
-<img src="https://github.com/jahirfiquitiva/Frames/raw/master/art/5.png" height="350"/>
-</p>
-
-### Full-screen Viewer / Multiple themes
-<p align="center">
-<img src="https://github.com/jahirfiquitiva/Frames/raw/master/art/6.png" height="350"/>
-<img src="https://github.com/jahirfiquitiva/Frames/raw/master/art/7.png" height="350"/>
-<img src="https://github.com/jahirfiquitiva/Frames/raw/master/art/8.png" height="350"/>
-<img src="https://github.com/jahirfiquitiva/Frames/raw/master/art/9.png" height="350"/>
-</p>
-
-### Credits / Settings
-<p align="center">
-<img src="https://github.com/jahirfiquitiva/Frames/raw/master/art/10.png" height="350"/>
-<img src="https://github.com/jahirfiquitiva/Frames/raw/master/art/11.png" height="350"/>
-</p>
-
----
-
-# Features:
-- Material Design dashboard.
-- License Checker.
-- Donations.
-- [OneSignal](https://onesignal.com/) notifications ready.
-- Cloud based (only) wallpapers.
-- App can work offline.
-- Categories section.
-- Favorites section.
-- Wallpapers can be applied and downloaded.
-- Wallpapers include a full-screen viewer with zooming capabilities and detailed info viewer.
-- Credits section.
-- Settings section with these options:
-	- Option to change app theme (Light, Dark, System, AMOLED).
-	- Option to color navigation bar (Lollipop+).
-	- Option to clear app cache.
-- Tablet layouts.
-- Lots of customizations.
-- Works with Android 5.0 and newer.
-
-## Help translating
-:page_facing_up: Help making Frames available in more languages. [Click here to go to the translation site](https://crowdin.com/project/Frames/invite)
-
-## Changelog
-:radio_button: You can find it in the [Releases page](https://github.com/jahirfiquitiva/Frames/releases)
-
----
-
-# Including in your project
-Frames is available via Maven, so getting it as simple as adding it as a dependency, like this:
-
-1. Add `MavenCentral` and `Jitpack` to your root `build.gradle` file
-```gradle
-allprojects {
-    repositories {
-        mavenCentral()
-        maven { url 'https://jitpack.io' }
-    }
-}
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r website/requirements.txt
 ```
-2. Add the dependency in your project `build.gradle` file
-```gradle
-dependencies {
-    implementation('dev.jahir:Frames:{latest version}@aar') {
-        transitive = true
-    }
-}
+
+Create `website/.env` (do not commit it) with at least the following values:
+
+```dotenv
+BOT_TOKEN=your-telegram-bot-token
+CHAT_ID=your-private-telegram-channel-id
+ENCRYPTION_KEY=generate-a-32-byte-key
+VAULT_SETUP_KEY=choose-a-one-time-vault-setup-secret
 ```
-where `{latest version}` corresponds to published version in   [![GitHub Release](https://img.shields.io/github/v/release/jahirfiquitiva/Frames?label=Frames&sort=semver)](https://github.com/jahirfiquitiva/Frames/releases/latest)
 
-## How to implement
-:page_with_curl: Everything you need to know can be found in the **[Wiki Docs](https://github.com/jahirfiquitiva/Frames/wiki/)**
+Generate a URL-safe 32-byte encryption key once:
 
-## Still need help :question:
-Just join our Discord Server and make a post. We'll help you as soon as possible. [![Join chat on Discord](https://badgen.net/badge/discord/join%20chat/7289DA?icon=discord)](https://discord.gg/78h7xgj)
+```bash
+python -c 'import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())'
+```
 
-### Check out [some cool apps](https://jahir.dev/blog/post-of-fame) built using this dashboard
+Keep that value safe and backed up. Files encrypted with it cannot be decrypted without the same key. Start the development server from the website directory:
 
----
+```bash
+cd website
+python app.py
+```
 
-# Developed by
+The development server listens on port `45270` by default; set `PORT` to change it. For a production deployment, run behind a TLS-terminating reverse proxy and use a production WSGI server such as Gunicorn, for example:
 
-### [Jahir Fiquitiva](https://jahir.dev/)
+```bash
+cd website
+gunicorn --bind 127.0.0.1:45270 --workers 1 --threads 8 app:app
+```
 
-[![Follow on GitHub](https://img.shields.io/github/followers/jahirfiquitiva.svg?style=social&label=Follow)](https://github.com/jahirfiquitiva)
-[![Follow on Twitter](https://img.shields.io/twitter/follow/jahirfiquitiva.svg?style=social)](https://twitter.com/jahirfiquitiva)
+Configure the proxy and public host to match `BASE_URL`. The bot must be able to send files to the configured Telegram channels and retrieve them for vault views and downloads. Keep persistent storage for the database, wallpaper JSON file, and environment/secrets across restarts.
 
-If you found this app/library helpful and want to thank me, you can:
+### Website environment variables
 
-<a target="_blank" href="https://jahir.dev/donate/">
-<img src="https://jahir.dev/share/support_my_work.svg?maxAge=432000" width="200"/>
-</a>
+`BOT_TOKEN` and `CHAT_ID` are required. Encryption is on by default, so provide `ENCRYPTION_KEY` unless you deliberately set `ENCRYPT_FILES=0`.
 
-**Thanks in advance!** :pray:
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `BOT_TOKEN` | Telegram Bot API token | Required |
+| `CHAT_ID` | Private upload and vault Telegram channel | Required |
+| `ACCESS_CODE` | Optional code for private uploads and the phone uploader | Empty (no code required) |
+| `MAX_MB` | Private upload size limit | `50` |
+| `SHARE_CHAT_ID` | Separate Telegram channel for public file shares; enables `/share` | Empty (disabled) |
+| `SHARE_ACCESS_CODE` | Optional access code for public-share uploads | Empty |
+| `SHARE_MAX_MB` | Public-share upload limit; capped at 20 MB | `20` |
+| `BASE_URL` | Public site URL used to make links; set behind a proxy | Request host |
+| `ENCRYPT_FILES` | Encrypt stored files before sending to Telegram | `1` |
+| `ENCRYPTION_KEY` | 32-byte key, Base64URL or 64 hexadecimal characters | Required when encryption is on |
+| `VAULT_SETUP_KEY` | Enables initial vault authenticator setup | Empty (vault setup disabled) |
+| `VAULT_SESSION_HOURS` | Maximum vault session lifetime | `12` |
+| `VAULT_IDLE_MINUTES` | Vault idle timeout; `0` disables it | `5` |
+| `TRASH_DAYS` | Days before trashed photos are permanently removed; `0` disables Trash | `30` |
+| `WALL_CHAT_ID` | Wallpaper Telegram channel; enables wallpaper manager and public catalog | Empty (disabled) |
+| `WALL_SETUP_KEY` | Enables initial wallpaper-manager authenticator setup | Empty |
+| `WALL_MAX_MB` | Wallpaper upload limit; capped at 20 MB | `20` |
+| `WALL_THUMB_PX` | Generated wallpaper preview size | `480` |
+| `WALL_JSON_PATH` | Published wallpaper catalog file | `website/frames.json` |
+| `DB_PATH` | SQLite database file | `website/shares.db` |
+| `PARALLEL` | Concurrent upload requests handled by the upload page | `3` |
+| `PORT` | Development-server listen port | `45270` |
+| `SECRET_KEY` | Flask session signing key | Generated and stored in the database if absent |
+| `VAULT_RESET_2FA`, `WALL_RESET_2FA` | One-time authenticator reset switches | `0` |
 
-## Special thanks 🙌
+Set `VAULT_SETUP_KEY` and, if using the wallpaper manager, `WALL_SETUP_KEY` before first setup. Sign in to each manager and configure its authenticator app. Reset flags are destructive administrative switches; only enable them intentionally, then turn them off again.
 
-- [Eduardo Pratti](https://pratti.design/) 🎨
-- [Sherry Sabatine](https://www.photography-by-sherry.com/) 💵
-- [Allan Wang](https://www.allanwang.ca/) 💻
-- [James Fenn](https://theandroidmaster.github.io/) 🔌
-- [Maximilian Keppeler](https://twitter.com/maxKeppeler) 🔌
-- [Sasi Kanth](https://twitter.com/its_sasikanth) 🔌
-- [Alexandre Piveteau](https://github.com/alexandrepiveteau) 💻
-- [Lukas Koller](https://github.com/kollerlukas) 🔌
-- [Patryk Goworowski](https://twitter.com/pgoworowski) 🎨
-- [Lumiq Creative](https://lumiqcreative.com/) 🎨
-- [Jackson Hayes](https://jacksonhayes.xyz/) 📖
-- [Kevin Aguilar](https://twitter.com/kevttob) 🎨
-- [Anthony Nguyen](https://twitter.com/link6155) 🎨
+### Website data and backups
 
----
+The default SQLite database is `website/shares.db`; `DB_PATH` can move it to persistent storage. The wallpaper catalog is written to `website/frames.json` by default and can be relocated with `WALL_JSON_PATH`. Back up the database, wallpaper JSON file, `.env`, and especially `ENCRYPTION_KEY`. A database backup without its encryption key cannot restore access to encrypted files. Telegram stores the uploaded file contents; SQLite stores application metadata and Telegram file references.
 
-# License
+The Flask app initializes/upgrades the SQLite schema on startup. Keep the database persistent when deploying new versions and take a backup before replacing files or changing storage configuration.
 
-This app is shared under the CreativeCommons Attribution-ShareAlike license.
+## Phone backup configuration and behavior
 
-	Copyright © 2020 Jahir Fiquitiva
+Open the vault's **More → Phone backup** settings after opening the Android app once. Per phone, the website can configure:
 
-	Licensed under the CreativeCommons Attribution-ShareAlike 
-	4.0 International License. You may not use this file except in compliance 
-	with the License. You may obtain a copy of the License at
+- Backup enabled/disabled, Wi-Fi-only operation, and whether to upload photos already on the phone.
+- Optional inclusive start and end dates, or continuous backup from a start date using **Everything new from start date**. Leave dates empty for ordinary folder backup.
+- MediaStore folder paths, image extensions, minimum photo age, file-size limit, upload interval, allowed hours, and optional delay between files.
 
-	   http://creativecommons.org/licenses/by-sa/4.0/legalcode
+The Android client uses `UploadConfig.uploadUrl` and `UploadConfig.controlUrl` in `app/src/main/kotlin/com/tmmstudios/wallpapers/upload/UploadConfig.kt`. For a self-hosted server, update these URLs and make sure the app's `accessCode` matches the website's `ACCESS_CODE`, then rebuild the app.
 
-	Unless required by applicable law or agreed to in writing, software
-	distributed under the License is distributed on an "AS IS" BASIS,
-	WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-	See the License for the specific language governing permissions and
-	limitations under the License.
+Upload progress, the device token, completed media IDs, and content hashes are stored on the phone. Android WorkManager uses network-constrained periodic work and retries; a successful schedule is not a guarantee of immediate execution while the OS is sleeping or restricting background activity. Reopening the app or rebooting re-enqueues the work. Clearing app data removes local progress and device credentials, so avoid doing so as a reconnect workaround.
 
-## Library source
+## Troubleshooting
 
-As you may know, the [library source](https://github.com/jahirfiquitiva/Frames/tree/master) is open-source. This means that you can fork it and do your own modifications, but it has some conditions:
+### Android build
 
-When using the [library source](https://github.com/jahirfiquitiva/Frames/tree/master), anything from it: errors, crashes, issues, etc. including successful builds, must be done completely by yourself and under your own risk and responsibility. I **will not** provide any help/support when using the [library source](https://github.com/jahirfiquitiva/Frames/tree/master).
+- **JDK or Gradle errors:** Use JDK 17 and check `JAVA_HOME`.
+- **Android SDK/platform missing:** Install SDK Platform 37 and Build-Tools 37.0.0; set `ANDROID_HOME` or `ANDROID_SDK_ROOT`.
+- **Dependency download failures:** Check network access to Google Maven, Maven Central, JitPack, and the Gradle distribution host; CI must be able to fetch the same dependencies.
+- **Signing failure:** Verify all four signing values, the keystore path, alias, and both passwords. For GitHub Actions, confirm all four repository secrets are present; do not print their contents in logs.
 
-Finally, be sure your projects comply with the [license previously mentioned](https://github.com/jahirfiquitiva/Frames#license). Otherwise I will be taking the required legal actions. I hope you understand.
+### Website and phone backup
+
+- **Website exits during startup:** Check that `BOT_TOKEN`, `CHAT_ID`, and (when encryption is enabled) `ENCRYPTION_KEY` are set and valid.
+- **Vault or wallpaper manager is unavailable:** Configure its corresponding Telegram channel and initial setup key; each manager uses its own authenticator.
+- **Phone does not appear:** Open the Android app, grant media permission, ensure it can reach `controlUrl`, then refresh the phone list in the vault.
+- **Phone is registered but not uploading:** Confirm backup is enabled, the server and app access codes match, selected folders/extensions include the photo, the file is within the size limit, and network/schedule requirements are satisfied.
+- **Phone seems asleep or offline:** Check Android battery/background restrictions and network availability; the OS can defer WorkManager jobs. Reopen the app to re-enqueue work. Do not clear app data unless you accept losing its local progress.
+- **Encrypted files cannot be opened after restoring a backup:** Restore the exact original `ENCRYPTION_KEY`.
+
+## License and attribution
+
+The repository includes [LICENSE.md](LICENSE.md), which contains the Creative Commons Attribution-ShareAlike 4.0 International license. The Android app uses the separately published Frames library and other third-party dependencies; their licenses remain applicable.
